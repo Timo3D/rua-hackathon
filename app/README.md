@@ -11,3 +11,7 @@ Start from `examples/python/agent_quickstart.py` in the RUA repo. Adapt its prom
 ```sh
 uv init --python 3.14 && uv add 'hebbian-rua[openai]>=0.3.0'
 ```
+
+## Workbench tidy agent
+
+[tidy/](tidy/) is the version that runs on the real arm: an OpenAI model plans the moves through function calls, triggered by a double tap or by tools left untouched. It uses the recorded positions in [poses/](../poses/).

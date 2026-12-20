@@ -1,0 +1,155 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workbench tidy agent</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; background: #14181c; color: #e8ecef; }
+  header { padding: 10px 16px; display: flex; gap: 12px; align-items: center; background: #1d2329; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0 8px 0 0; }
+  .pill { padding: 3px 10px; border-radius: 12px; background: #2b333b; }
+  .live { background: #b3261e; color: #fff; } .dry { background: #2e5c3a; }
+  main { display: grid; grid-template-columns: minmax(320px, 1.2fr) minmax(320px, 1fr); gap: 14px; padding: 14px; }
+  section { background: #1d2329; border-radius: 10px; padding: 12px; }
+  #view { position: relative; background: #000; border-radius: 8px; overflow: hidden; min-height: 200px; }
+  #view video, #view canvas { width: 100%; display: block; } #view canvas { position: absolute; inset: 0; height: 100%; }
+  button, select, input { font: inherit; padding: 6px 10px; border-radius: 7px; border: 1px solid #3a444e; background: #2b333b; color: inherit; }
+  button { cursor: pointer; } #stop { background: #b3261e; border-color: #b3261e; color: #fff; font-weight: 700; }
+  .tool { display: flex; gap: 8px; align-items: center; padding: 9px; margin: 6px 0; border-radius: 8px; background: #262d34; user-select: none; }
+  .tool b { flex: 1; } .tool small { color: #9fb0bf; }
+  #log { font: 13px/1.45 ui-monospace, monospace; height: 330px; overflow: auto; white-space: pre-wrap; }
+  .plan { color: #8fd3ff; } .model { color: #b7f0a1; } .error { color: #ff9a8f; } .event { color: #ffd479; } .result { color: #9fb0bf; }
+  .row { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; align-items: center; } #say { flex: 1; min-width: 160px; }
+</style>
+<header>
+  <h1>Workbench tidy agent</h1>
+  <span id="mode" class="pill">…</span><span id="model" class="pill"></span><span id="status" class="pill"></span>
+  <label class="pill"><input type="checkbox" id="auto"> put away tools left untouched</label>
+  <button id="stop">STOP</button><button id="resume" hidden>Resume</button>
+</header>
+<main>
+  <section>
+    <div class="row">
+      <button id="start">Start camera</button><select id="device"></select>
+      <select id="angle"><option value="overhead">Camera looks down at the bench</option><option value="front">Camera faces me</option></select>
+    </div>
+    <div class="row">Mark a tool: <select id="mark"><option value="">choose, then click it in the picture</option></select><span id="hand"></span></div>
+    <div id="view"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
+    <p><small>Hand tracking runs in this browser. No picture leaves this computer. Hold index and middle fingertips over a marked tool
+      with thumb and little finger out and ring finger folded, tap twice, then take your hand away.</small></p>
+  </section>
+  <section>
+    <div id="tools"></div>
+    <div class="row"><input id="say" placeholder="Or type an instruction for the planner"><button id="send">Send</button></div>
+    <div id="log"></div>
+  </section>
+</main>
+<script type="module">
+import {DoubleTap, measure} from '/gesture.mjs';
+const el = id => document.getElementById(id);
+const post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r => r.json()).catch(() => ({}));
+const video = el('video'), canvas = el('overlay'), ctx = canvas.getContext('2d');
+const tap = new DoubleTap(), marks = new Map(JSON.parse(localStorage.getItem('marks') || '[]')), touched = {};
+let state = {tools: {}}, tracker, stream, last = -1;
+
+// --- planner state and log ---------------------------------------------------------------
+async function refresh() {
+  try { state = await (await fetch('/state')).json(); } catch { el('status').textContent = 'planner not running'; return; }
+  el('mode').textContent = state.live ? 'LIVE: the arm moves' : 'Dry run: plans only';
+  el('mode').className = 'pill ' + (state.live ? 'live' : 'dry');
+  el('model').textContent = state.model;
+  el('status').textContent = state.fault ? 'stopped: ' + state.fault.slice(0, 70) : state.busy ? 'planning and moving…' : 'watching';
+  el('resume').hidden = !state.fault || state.busy;
+  el('auto').checked = state.auto;
+  el('tools').replaceChildren(...Object.entries(state.tools).map(([id, t]) => {
+    const row = document.createElement('div'); row.className = 'tool';
+    const left = state.auto && t.location === 'bench' ? Math.max(0, state.idle_threshold_seconds - t.seconds_since_touched) : null;
+    row.innerHTML = `<b>${t.label}</b><small>${t.location === 'held' ? 'in the gripper' : 'at its ' + t.location + ' spot'}${left === null ? '' : ' · put away in ' + left + ' s'}</small>`;
+    const button = (text, act) => { const b = document.createElement('button'); b.textContent = text; b.onclick = e => { e.stopPropagation(); act(); }; row.append(b); };
+    if (t.location === 'bench') button('touched', () => post('/touch', {tool: id}));
+    if (t.location !== 'held') button(t.location === 'bench' ? 'I put it away' : 'I took it out', () => post('/moved', {tool: id, location: t.location === 'bench' ? 'place' : 'bench'}));
+    row.ondblclick = () => post('/double-tap', {tool: id, source: 'click'});
+    row.title = 'Double-click to send a double tap for this tool';
+    return row;
+  }));
+  if (el('mark').options.length === 1) for (const [id, t] of Object.entries(state.tools)) el('mark').add(new Option(t.label, id));
+  const log = el('log'), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+  log.replaceChildren(...state.log.map(l => { const d = document.createElement('div'); d.className = l.kind; d.textContent = `${l.at}  ${l.kind.padEnd(8)} ${l.text}`; return d; }));
+  if (stick) log.scrollTop = log.scrollHeight;
+}
+setInterval(refresh, 700); refresh();
+el('stop').onclick = () => post('/stop', {});
+el('resume').onclick = () => post('/resume', {});
+el('auto').onchange = () => post('/auto', {on: el('auto').checked});
+el('send').onclick = () => { if (el('say').value.trim()) post('/instruction', {text: el('say').value}); el('say').value = ''; };
+el('say').onkeydown = e => { if (e.key === 'Enter') el('send').click(); };
+
+// --- camera, hand tracking and the double tap ------------------------------------------------
+const overhead = () => el('angle').value === 'overhead';
+function targets() {
+  const radius = Math.min(canvas.width, canvas.height) * .125;
+  return [...marks].filter(([id]) => state.tools[id] && state.tools[id].location !== 'held')
+    .map(([id, [u, v]]) => ({id, x: u * canvas.width, y: v * canvas.height, radius}));
+}
+function draw(all, hand) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const t of all) {
+    ctx.beginPath(); ctx.arc(t.x, t.y, t.radius, 0, 2 * Math.PI);
+    ctx.lineWidth = t.id === tap.id ? 6 : 3; ctx.strokeStyle = t.id === tap.id ? '#fff' : '#8fd3ff'; ctx.stroke();
+    ctx.font = 'bold ' + Math.round(t.radius * .3) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.fillText(state.tools[t.id].label, t.x, t.y + t.radius + 18);
+  }
+  for (const p of hand?.points ?? []) { ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 2 * Math.PI); ctx.fillStyle = hand.valid ? '#94ffd3' : '#fff'; ctx.fill(); }
+}
+function frame() {
+  if (!stream) return;
+  if (video.readyState >= 2 && video.currentTime !== last) {
+    last = video.currentTime;
+    const now = performance.now(), all = targets();
+    const result = tracker.detectForVideo(video, now);
+    const hand = measure(result, canvas.width, canvas.height, overhead(), all);
+    draw(all, hand);
+    // A fingertip over a marked tool counts as touching it, which restarts its put-away timer.
+    for (const lm of result.landmarks) for (const i of [4, 8, 12, 16, 20]) {
+      const x = (overhead() ? lm[i].x : 1 - lm[i].x) * canvas.width, y = lm[i].y * canvas.height;
+      for (const t of all) if (Math.hypot(x - t.x, y - t.y) <= t.radius && now - (touched[t.id] || 0) > 1000) { touched[t.id] = now; post('/touch', {tool: t.id}); }
+    }
+    if (state.busy || state.fault) tap.reset();
+    else {
+      const id = tap.update(hand, now, seen => { el('hand').textContent = 'Double tap seen on the ' + state.tools[seen].label + '. Take your hand away.'; });
+      if (id) { el('hand').textContent = 'Sent: ' + state.tools[id].label; post('/double-tap', {tool: id, source: 'camera'}); }
+      else if (tap.phase !== 'Clear') el('hand').textContent = all.length ? tap.message : 'Mark each tool in the picture first.';
+    }
+  }
+  requestAnimationFrame(frame);
+}
+async function devices() {
+  const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+  const chosen = el('device').value;
+  el('device').replaceChildren(new Option('Default camera', ''), ...list.map(d => new Option(d.label || 'Camera', d.deviceId)));
+  el('device').value = chosen;
+}
+el('start').onclick = async () => {
+  try {
+    el('hand').textContent = 'Loading hand tracking…';
+    if (!tracker) {
+      const {HandLandmarker, FilesetResolver} = await import('/hand/vision_bundle.mjs');
+      tracker = await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks('/hand/wasm'), {
+        baseOptions: {modelAssetPath: '/hand/hand_landmarker.task', delegate: 'CPU'}, runningMode: 'VIDEO', numHands: 2,
+        minHandDetectionConfidence: .65, minHandPresenceConfidence: .65, minTrackingConfidence: .6});
+    }
+    stream?.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {width: {ideal: 960}, height: {ideal: 720}, ...(el('device').value ? {deviceId: {exact: el('device').value}} : {})}});
+    video.srcObject = stream; await video.play();
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    devices(); frame();
+  } catch (e) { el('hand').textContent = 'Camera or hand tracking failed: ' + e.message + '. Run scripts/setup-hand.sh once, then reload.'; }
+};
+el('device').onchange = () => { if (stream) el('start').click(); };
+el('angle').onchange = () => { video.style.transform = overhead() ? 'none' : 'scaleX(-1)'; tap.reset(); };
+canvas.onclick = e => {
+  const id = el('mark').value; if (!id) return;
+  const box = canvas.getBoundingClientRect();
+  marks.set(id, [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height]);
+  localStorage.setItem('marks', JSON.stringify([...marks])); el('mark').value = ''; tap.reset();
+};
+</script>
