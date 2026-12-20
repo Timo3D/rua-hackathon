@@ -28,7 +28,8 @@ Update this table when any of it changes.
 | Rehearsing in the MuJoCo simulator | [docs/sim.md](docs/sim.md) |
 | RUA SDK and CLI cheat sheet | [docs/rua-cheatsheet.md](docs/rua-cheatsheet.md) |
 | OpenAI models and low-latency options | [docs/openai-stack.md](docs/openai-stack.md) |
-| Submission checklist, video, posts, pitch | [docs/submission.md](docs/submission.md) |
+| Live pitch and Q&A | [Three-minute pitch](docs/submission.md#three-minute-pitch) · [Future work](docs/submission.md#future-work) |
+| Submission checklist, video and posts | [docs/submission.md](docs/submission.md) |
 | Run log (every attempt on the arm) | [logs/runs.csv](logs/runs.csv) |
 | Taught poses | [poses/](poses/) |
 | Project code | [app/](app/) |

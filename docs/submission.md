@@ -47,19 +47,66 @@ Draft:
 
 > _write here_
 
-## The 6 PM pitch (3 minutes plus 2 minutes of Q&A)
+## Three-minute pitch
 
-1. **0:00–0:20.** Open with the live moment, not a slide.
-2. **0:20–1:30.** Live demo, narrated. Backup video queued in another tab.
-3. **1:30–2:15.** One diagram of how it works and the constraint we got around.
-4. **2:15–2:45.** Reliability numbers and what's still hard.
-5. **2:45–3:00.** What this unlocks if it keeps working.
+*6 PM finals. Rehearse twice between 5 and 6 PM. This draft assumes a reference photo, one item to clear and one to leave in place. Match the narration to the demonstrated build and queue the backup video.*
 
-Rehearse twice between 5 and 6 PM. Prepare answers here:
+### What belongs on this table?
+
+**0:00–0:20** · *Open on the real table. Point to the two items, then reveal the reference photo.*
+
+> If I ask you to clear this table, which of these two things would you take away? You'd probably ask me what I'm still using. So we gave our robot a way to see the answer.
+
+### Live demo
+
+**0:20–1:30** · *Show the photo beside the live view. Give the audience a moment to spot the difference.*
+
+> On the left is a photo of my desk, ready for work. On the right is the desk right now. I want it back the way it was in the photo.
+>
+> Watch the item that's in both pictures. That's the one I still need. The arm has to clear the extra item without disturbing it.
+
+*The human driver starts the run. Let the audience watch the pick and placement. If the run stalls, switch to the recorded run and say so.*
+
+> Now compare the table with the photo. Did the extra item make it to the tray? Did the other one stay put? That's how we score each attempt.
+
+### How it works
+
+**1:30–2:15** · *Show one diagram of the proposed workflow.*
+
+```mermaid
+flowchart LR
+    A[Reference photo] --> C[OpenAI selects the item]
+    B[Camera view] --> C
+    C --> D[RUA runs a taught motion]
+    D --> E[SO-101 moves the item]
+    E --> F[Check the result]
+```
+
+> Spotting the extra item is one problem. Getting a gripper around it is another. A small shift in the camera can throw off a reach even when the model identifies the right object.
+>
+> So we give the OpenAI model a choice between marked spots on the table. We teach the arm how to reach each spot by hand. Once the model picks a spot, Hebbian's RUA runs the corresponding motion on the SO-101. Then we look at the table again to see what actually moved.
+
+### Reliability
+
+**2:15–2:45** · *Fill in the results from [the run log](../logs/runs.csv). If there are no repeat runs, describe the single attempt the audience saw.*
+
+> We cleared the right item and left the other one in place on **[successes] of [attempts]** runs. The hardest part was **[observed problem]**. Our demo uses marked positions. Next, we'd move the objects a little between runs and measure how often the arm still gets both parts right.
+
+### Future work
+
+**2:45–3:00** · *Close with the desk photo, a packing list and a surgical tray diagram side by side.*
+
+> In a warehouse, an arm could pack orders from a list. Before surgery, it could arrange instruments from a tray diagram. Each time, we're asking, “What belongs here?”
+
+### Judge Q&A
+
+*Allow two minutes for questions.*
 
 | Question | Our answer |
 |---|---|
-| What happens when it fails? | |
-| Why use an LLM instead of a script? | |
-| What did RUA give you? | |
-| What would you build with another week? | |
+| What happens when it fails? | The driver stops the run, checks the scene and logs the failure. Moving the wrong item counts as a miss even if the arm finishes its motion. |
+| Why use an LLM instead of a script? | A script can repeat the pick. The model's job is to decide which pick fits the photo. A useful next test is to change only the reference photo and see whether the choice changes. |
+| What did RUA give you? | One interface for reading the camera and arm state, running a motion and checking how the arm finished. |
+| What would you build with another week? | Let someone point to the item they want cleared while they work. Then measure how often the arm selects and moves the intended item. |
+| Where would you try this first? | A packing station with fixed bins. Give the arm two different orders from the same bins and check each box against its packing list. In manufacturing, the same idea could help assemble parts kits for the next job. |
+| How would you explore surgical tools? | Start with a mock tray and training instruments. Ask staff to review the layout and flag anything missing or misplaced. This is a future research idea outside the scope of today's demo. |
