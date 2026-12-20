@@ -36,8 +36,20 @@ Update this table when any of it changes.
 
 ## Quick start
 
+Each teammate should run these commands on their own laptop with [uv installed](docs/setup.md#every-teammate). On Windows, use WSL2 with Ubuntu 24.04.
+
 ```sh
-git clone <this repo> && cd <this repo>
+uv tool install --force --python 3.14 'hebbian-rua>=0.3.0'
+rua auth login
+```
+
+Approve the CLI sign-in in your browser using your own RUA Cloud account.
+
+Then set up the project locally.
+
+```sh
+git clone https://github.com/Timo3D/rua-hackathon.git
+cd rua-hackathon
 scripts/check-env.sh        # what's missing on this laptop
 cp .env.example .env        # then fill in your own keys; never commit .env
 ```

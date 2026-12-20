@@ -10,7 +10,7 @@ check git    "install git"
 check jq     "brew install jq / apt install jq"
 check node   "brew install node@24"
 check pnpm   "brew install pnpm"
-check rua    "uv tool install --python 3.14 'hebbian-rua>=0.3.0'"
+check rua    "uv tool install --force --python 3.14 'hebbian-rua>=0.3.0' && rua auth login"
 check cargo  "only needed to build the simulator: brew install rustup && rustup default stable"
 check protoc "only needed to build the simulator: brew install protobuf"
 
