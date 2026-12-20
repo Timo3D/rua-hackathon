@@ -19,3 +19,23 @@ Example structure only. Replace the placeholder with the position measured for e
   }
 }
 ```
+
+## Teach and pick with the scripts
+
+With the arm online and its torque off (disabled), move it by hand:
+
+```sh
+# 1. Put the open jaws around the item where it should be gripped
+scripts/teach-pose.sh wrench grasp
+# 2. Lift the gripper straight up about 8 cm
+scripts/teach-pose.sh wrench hover
+# 3. For a drop-off point, hold the gripper above the tray
+scripts/teach-pose.sh tray hover
+
+scripts/pick.sh wrench          # pick it up and hold it
+scripts/pick.sh wrench tray     # pick it up, carry it to the tray and let go
+```
+
+`teach-pose.sh` only reads the arm's position. `pick.sh` moves the arm, so only the driver runs it. It replays the taught joint angles, so it needs no camera calibration, and it saves a wrist-camera frame to `obs/` after the lift.
+
+Re-teach a spot whenever its tape, the arm base or the item's resting position changes.
