@@ -15,7 +15,7 @@ Template:
 ---
 
 ## 2026-12-20 — Table-cleaning assistant, Tier 1 MVP
-**Decision:** The current project direction is a table-cleaning assistant. Tier 1—an arm-cleaning-table demo guided by a sample image—is the MVP. Tiers 2–5 are stretch goals listed in [ideas.md](ideas.md#c-table-cleaning-assistant-current-direction).
+**Decision:** Build the table-cleaning assistant. The MVP is a staged table cleanup guided by a reference photo. [Tiers 2–5](ideas.md#feature-tiers) are stretch goals.
 **Why:** The first tier gives the team a concrete, demonstrable baseline, while the remaining tiers define a clear path for interaction and autonomy.
 **Who:** Team
 

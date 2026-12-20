@@ -1,4 +1,6 @@
-# OpenAI stack
+# OpenAI for the table-cleaning assistant
+
+For the [MVP](ideas.md#tier-1-demo), compare the reference photo with the current table and select the marked spot holding the extra item. Keep the poses in [poses/](../poses/). Live gestures and speech are stretch goals.
 
 Constraint: OpenAI models and tools only. Goal: as little latency as possible. Researched 19 Dec 2026; check the linked docs again on the day.
 
@@ -33,7 +35,6 @@ Docs: [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-m
 ### Other pieces
 
 - **Transcription only:** `gpt-live-transcribe`, $0.017/min, via `v1/realtime/transcription_sessions`.
-- **Image generation:** available as a hosted tool in the Responses API (`image_generation`). It suits the painting booth's stylise step.
 - **RUA's adapter:** `OpenAIRobotTools` on the Responses API ([rua-cheatsheet.md](rua-cheatsheet.md)).
 
 ## Test tonight

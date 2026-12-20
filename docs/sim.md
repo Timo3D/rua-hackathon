@@ -56,7 +56,7 @@ rua job run $TEAM_REPO/sim/steps.json --purpose "Sim rehearsal"   # exit 0 = com
 **OpenAI agent:**
 ```sh
 OPENAI_API_KEY=... uv run --locked python examples/python/agent_quickstart.py \
-  --provider openai --model gpt-6.3-astra "Wave hello" --camera sim_overview --no-record
+  --provider openai --model gpt-6.3-astra "Describe the visible table and any items on it. Keep the arm still." --camera sim_overview --no-record
 ```
 
 ## Gotchas

@@ -1,4 +1,4 @@
-# Submission
+# Table-cleaning assistant submission
 
 Everything is due at **5 PM sharp**, and a submission in the wrong format may be voided. Aim to submit at 4:45 PM. Fill in the links here as they exist.
 
@@ -26,10 +26,10 @@ Everything is due at **5 PM sharp**, and a submission in the wrong format may be
 
 | Seconds | Show |
 |---|---|
-| 0–5 | The gasp moment first |
-| 5–15 | The premise in one spoken sentence |
-| 15–45 | One real run with the agent's reasoning overlaid. Label any speed-up ("4x") |
-| 45–55 | How it works: OpenAI model, RUA tools, SO-101 |
+| 0–5 | Show the arm placing the extra item in the tray while the other item stays put. |
+| 5–15 | Show the reference photo beside the table. Ask “Which item would you clear?” |
+| 15–45 | Show a real cleanup run. Highlight the spot the model chose and label any speed-up. |
+| 45–55 | Show how OpenAI selects a spot and RUA moves the SO-101 to the taught poses. |
 | 55–60 | Team names and the repo link |
 
 ## The post (under 200 words)
@@ -38,14 +38,12 @@ Everything is due at **5 PM sharp**, and a submission in the wrong format may be
 2. What we built.
 3. How RUA and the OpenAI model split the work.
 4. The constraint we worked around.
-5. One honest number ("worked in 9 of 10 runs", taken from [logs/runs.csv](../logs/runs.csv)).
+5. Report successful cleanups out of total cleanup attempts from [logs/runs.csv](../logs/runs.csv). Exclude hardware checks.
 6. What's next.
 
 Attach the video natively.
 
-Draft:
-
-> _write here_
+> What would you leave on my desk if I asked you to tidy it? Our table-cleaning assistant starts with a photo of the setup I want to keep. The goal is to move the extra item into a tray without disturbing the one I still need.
 
 ## Three-minute pitch
 
@@ -88,15 +86,15 @@ flowchart LR
 
 ### Reliability
 
-**2:15–2:45** · *Fill in the results from [the run log](../logs/runs.csv). If there are no repeat runs, describe the single attempt the audience saw.*
+**2:15–2:45** · *Use only cleanup attempts from [the run log](../logs/runs.csv). If there are no repeat runs, describe the single attempt the audience saw.*
 
 > We cleared the right item and left the other one in place on **[successes] of [attempts]** runs. The hardest part was **[observed problem]**. Our demo uses marked positions. Next, we'd move the objects a little between runs and measure how often the arm still gets both parts right.
 
 ### Future work
 
-**2:45–3:00** · *Close with the desk photo, a packing list and a surgical tray diagram side by side.*
+**2:45–3:00** · *Return to the table and point to the item that stayed in place.*
 
-> In a warehouse, an arm could pack orders from a list. Before surgery, it could arrange instruments from a tray diagram. Each time, we're asking, “What belongs here?”
+> A photo tells the robot how I like my desk. Next, I want to point to an item or say “I'm still using that” and keep working while it tidies up.
 
 ### Judge Q&A
 
@@ -108,5 +106,5 @@ flowchart LR
 | Why use an LLM instead of a script? | A script can repeat the pick. The model's job is to decide which pick fits the photo. A useful next test is to change only the reference photo and see whether the choice changes. |
 | What did RUA give you? | One interface for reading the camera and arm state, running a motion and checking how the arm finished. |
 | What would you build with another week? | Let someone point to the item they want cleared while they work. Then measure how often the arm selects and moves the intended item. |
-| Where would you try this first? | A packing station with fixed bins. Give the arm two different orders from the same bins and check each box against its packing list. In manufacturing, the same idea could help assemble parts kits for the next job. |
-| How would you explore surgical tools? | Start with a mock tray and training instruments. Ask staff to review the layout and flag anything missing or misplaced. This is a future research idea outside the scope of today's demo. |
+| What if both items belong on the table? | If the table already matches the reference photo, the correct action is to leave everything in place. |
+| How would you handle a change of mind? | The [later tiers](ideas.md#feature-tiers) let someone update the table setup by voice and let the assistant ask before clearing an uncertain item. |

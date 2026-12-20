@@ -1,4 +1,4 @@
-# Day plan
+# Table-cleaning assistant day plan
 
 Sunday 20 Dec 2026, Lorong AI @ One-North.
 
@@ -66,7 +66,8 @@ Precise grasping, a bumped camera, and running out of time for the video. Lesson
 
 - [ ] Every laptop: tools installed ([setup](setup.md))
 - [x] One person: sim run end to end ([sim](sim.md)). Remaining: OpenAI agent with a key
-- [ ] Pick the idea ([ideas](ideas.md)) and record it in [decisions](decisions.md)
+- [x] Choose the [table-cleaning MVP](ideas.md) and record it in [decisions](decisions.md)
+- [ ] Mark two item positions and the clearing tray. Take a reference photo with just the item to keep.
 - [ ] Assign roles (table above)
 - [ ] GitHub repo (this one), YouTube channel that can publish, draft posts
 - [ ] Pack: laptops, chargers, power strip, phone tripod or clamp, USB webcam if you have one, tape, coloured stickers, props

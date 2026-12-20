@@ -1,8 +1,19 @@
-# RUA hackathon team repo
+# Table-cleaning assistant
 
-Our single source of truth for the Hebbian Robotics x OpenAI Physical AI Hackathon, Sunday 20 Dec 2026, at Lorong AI @ One-North.
+Show the robot a photo of your tidy table. The goal is to clear the extra item into a tray and leave everything you still need in place.
 
-**The rule: if it isn't in this repo, it isn't decided.** Plans, decisions, taught poses, run results and submission links all live here. Chat is for talking; when something is settled, write it down here and push.
+## The planned demo
+
+1. Start with two items on marked spots. The reference photo shows only the item to keep.
+2. An OpenAI model compares the photo with the camera view and identifies the spot to clear.
+3. The human driver starts the corresponding RUA job. The SO-101 arm uses taught poses to move the extra item into the tray.
+4. Compare the result with the photo. A run succeeds only if the extra item reaches the tray and the other item stays put.
+
+[Five feature tiers](docs/ideas.md#feature-tiers) · [Three-minute pitch](docs/submission.md#three-minute-pitch) · [Run log](logs/runs.csv)
+
+## Team workspace
+
+This repo holds the team's plan, decisions, taught poses, results and submission links for the Hebbian Robotics x OpenAI Physical AI Hackathon, 20 Dec 2026 at Lorong AI @ One-North.
 
 > At 5 PM this repo becomes our public submission. Keep secrets out of it from the first commit (see [Secrets](#secrets)).
 
@@ -10,7 +21,7 @@ Our single source of truth for the Hebbian Robotics x OpenAI Physical AI Hackath
 
 | | |
 |---|---|
-| Idea | **Table-cleaning assistant. Tier 1 is the MVP; Tiers 2–5 are stretch goals.** See [docs/ideas.md](docs/ideas.md#c-table-cleaning-assistant-current-direction) |
+| MVP | **Tier 1** uses a reference photo to guide cleanup. Tiers 2–5 are stretch goals. |
 | Sim rehearsal | Done on Apple Silicon (19 Dec): server, MuJoCo, CLI jobs, cameras. OpenAI agent not yet run |
 | Arm on the day | `host2-robot20` on Hebbian RUA Cloud, assigned to our workspace. Details in [docs/setup.md](docs/setup.md#our-robot) |
 | Roles | Unassigned. See [docs/plan.md](docs/plan.md#roles) |
@@ -22,7 +33,7 @@ Update this table when any of it changes.
 | What | Where |
 |---|---|
 | Day plan, roles, checkpoints, rules | [docs/plan.md](docs/plan.md) |
-| Ideas and the choice between them | [docs/ideas.md](docs/ideas.md) |
+| Table setup, success criteria and feature tiers | [docs/ideas.md](docs/ideas.md) |
 | Every decision, with the reason | [docs/decisions.md](docs/decisions.md) |
 | Laptop setup and on-the-day connection | [docs/setup.md](docs/setup.md) |
 | Rehearsing in the MuJoCo simulator | [docs/sim.md](docs/sim.md) |

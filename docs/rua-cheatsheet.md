@@ -48,7 +48,7 @@ rua connect                    # before enable or job run (add --no-record on th
 rua enable arm
 rua observation --camera wrist --camera overhead --output obs/
 echo '{"arm":"arm","poses":[{"pose":{"position_mm":[200,0,80],"orientation":{"approach":"down","jaw_yaw_degrees":90}}}]}' | rua preview-pose -
-rua job run steps.json --purpose "Wave" --camera wrist
+rua job run steps.json --purpose "Table cleanup rehearsal" --camera wrist
 rua stop arm                   # brake and hold
 rua disable arm                # goes home, then torque off
 rua disconnect
