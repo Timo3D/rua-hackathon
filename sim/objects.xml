@@ -1,0 +1,34 @@
+<mujoco>
+  <!-- Metres. Box sizes are half-extents. Density is provisional (kg/m³). -->
+  <default>
+    <default class="prop">
+      <geom type="box" density="300"/>
+    </default>
+  </default>
+  <worldbody>
+    <!-- Fixed bird's-eye view, +Y left and +X up. Orthographic height in metres. -->
+    <camera name="desk_top" pos="0.21 0 0.8" xyaxes="0 -1 0 1 0 0"
+            projection="orthographic" fovy="0.42"/>
+    <body name="small_box" pos="0.13 0.10 0.01" childclass="prop">
+      <freejoint/>
+      <geom size="0.02 0.015 0.01" rgba="1 0.18 0.12 1"/>
+    </body>
+    <body name="long_box" pos="0.25 0.09 0.01" childclass="prop">
+      <freejoint/>
+      <geom size="0.045 0.0125 0.01" rgba="0.12 0.85 0.48 1"/>
+    </body>
+    <body name="tape_roll" pos="0.13 -0.14 0.01" childclass="prop">
+      <freejoint/>
+      <!-- Tangent panels at r=39 mm. Half-width = 40 mm * tan(pi/48).
+           A single convex mesh would block the 38 mm radius opening. -->
+      <replicate count="48" euler="0 0 7.5">
+        <geom pos="0.039 0 0" size="0.001 0.002622 0.01" rgba="1 0.92 0.72 1"/>
+      </replicate>
+    </body>
+    <body name="t_piece" pos="0.25 -0.085 0.01" childclass="prop">
+      <freejoint/>
+      <geom pos="0 0.03 0" size="0.04 0.01 0.01" rgba="0.86 0.25 0.87 1"/>
+      <geom pos="0 -0.01 0" size="0.01 0.03 0.01" rgba="0.86 0.25 0.87 1"/>
+    </body>
+  </worldbody>
+</mujoco>

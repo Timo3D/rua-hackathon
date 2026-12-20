@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desk reset · RUA simulator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:3vw 4vw;max-width:1350px;background:#f4f5f1;color:#192e30;font:15px system-ui,sans-serif}
+header,figcaption,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:22px} h1,h2,p,figure{margin:0}
+h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.055em}
+h2{font-size:20px;letter-spacing:-.035em}
+small,#status{font:600 12px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+#status{background:#d7eee2;color:#176344;padding:9px 14px;border-radius:30px}
+#status.warn{background:#ffe7c1;color:#80400c}
+main{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+figure,section{border-radius:16px;background:white;overflow:hidden;border:1px solid #dbe1df}
+figcaption{padding:14px 18px;font-weight:650}
+small,p{color:#547072}img{display:block;width:100%;aspect-ratio:4/3;background:#233e58}
+section{padding:20px}p{font-size:14px;line-height:1.5;margin:5px 0 12px}
+.row{flex-wrap:wrap;padding:13px 0;border-top:1px solid #e4e9e6;font-size:14px}
+.dot{width:12px;height:12px;border-radius:4px}
+b{flex:1}time{font:600 14px monospace;color:#267858}time.away{color:#a74b0a}
+button{background:#eff3f2;color:#173d3c;border:none;border-radius:8px;padding:8px 12px;font-weight:bold;cursor:pointer}
+button:hover{background:#d3e5df}button:disabled{opacity:.45;cursor:default}
+svg{display:block;width:100%;max-height:290px;background:#eef3f3;border-radius:9px;touch-action:none}
+.piece{cursor:grab;stroke:#152f35;stroke-width:1.4}.piece:active{cursor:grabbing}
+.ghost{fill:none;stroke:#476164;stroke-dasharray:4 3;stroke-width:1.5}
+#message{color:#a74b0a}
+@media(max-width:780px){main{grid-template-columns:1fr}body{padding:16px}.row{gap:6px;font-size:13px}button{padding:8px}}
+#vision{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+#vision div:first-child{flex:1 1 370px}
+#vision p{margin:5px 0 0}
+#vision small{letter-spacing:.04em}
+#actions{display:flex;gap:8px;flex-wrap:wrap}
+#auto{background:#146657;color:white}
+#labels{display:flex;flex-wrap:wrap;gap:10px;width:100%}
+#labels:empty{display:none}
+#labels span{border-radius:6px;background:#eef3f2;padding:6px 10px;font-size:13px}
+#visionNote{font-size:13px;border-top:1px solid #edf1ef;width:100%;padding-top:10px}
+#pickup{width:min(100%,440px);margin:auto}
+#pickup img{border-radius:10px}
+#pickup figcaption{flex-wrap:wrap}
+#hands{grid-column:1/-1}
+#hands summary{cursor:pointer;font-weight:650;font-size:18px}
+#hands p{max-width:80ch}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#hands select{padding:8px;border:1px solid #c6d4d0;border-radius:8px;color:inherit;background:white}
+#startHand,#startLaptop{background:#146657;color:white}
+#preview{position:relative;max-width:850px;margin:14px auto}
+#preview>:is(video,#laptopFeed):not([hidden]){display:block;transform:scaleX(-1);width:100%;border-radius:12px}
+#handOverlay{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#handStatus{font-weight:650;margin:14px 0;color:#146657}
+#practiceResult{max-width:850px;margin:0 auto;padding:12px 16px;border-radius:12px;background:#eef3f2;color:#476164;font-weight:650}
+#practiceResult.detected{background:#10634d;color:white;font-size:18px}
+</style>
+<header><div><small>RUA / MuJoCo</small><h1>Desk reset</h1></div><span id="status">Connecting</span></header>
+<main>
+<figure><figcaption>Reference <small>Original layout</small></figcaption><img src="/reference.jpg" alt="Saved arrangement of four desk objects"></figure>
+<figure><figcaption>Live workspace <small id="cam">Starting camera</small></figcaption><img id="live" alt="Fixed simulator camera"></figure>
+<section id="vision">
+<div><small id="model">OpenAI vision</small><h2 id="mode">Local scheduler</h2><p role="status" id="summary">Checking connection…</p></div>
+<div id="actions"><button id="inspect">Analyze once</button><button id="auto">Enable OpenAI</button><button id="put_back" hidden>Put back at pickup point</button><button id="local" hidden>Use local scheduler</button></div>
+<div id="labels"></div>
+<figure id="pickup" hidden><figcaption>Pickup snapshot <small id="command"></small></figcaption><img id="markers" alt="Simulated overhead view with lettered pickup points"></figure>
+<p id="visionNote">Analyze compares two simulation images once. Automatic mode normally uses four paid OpenAI requests per return. It identifies the change, selects a pickup marker and grip, checks the lift before commanding placement, then verifies the result. It runs even if this tab closes.</p>
+</section>
+<section><h2>Move an object</h2><p>Drag a shape on the map. Drop near any empty dashed outline to snap to that spot.</p>
+<svg viewBox="0 0 520 360" id="map" aria-label="Top-down work surface">
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#bccbcc"/></pattern></defs>
+<rect width="520" height="360" fill="url(#grid)"/>
+<path d="M260 360V293" stroke="#bacacb" stroke-width="47" stroke-linecap="round"/>
+<text x="260" y="331" text-anchor="middle" font-size="11">ARM</text>
+<g id="homes"></g><g id="pieces"></g></svg>
+<p id="message" role="alert"></p></section>
+<section><h2>Return timers</h2><p>Each object gets 60 seconds. If its spot is taken, it waits for that object to leave. Home starts a pick as soon as the spot and arm are free.</p>
+<div id="rows"></div><p>Simulation only. The simulated arm uses finger contact to lift and place objects. If a grasp fails, move the object or retry Home.</p></section>
+<section id="hands"><details id="handPanel">
+<summary>Double-tap Home · webcam</summary>
+<p>Extend your thumb, index, middle and little fingers. Fold your ring finger. Hold both tapping fingertips in one circle, tap together twice within half a second, then move your hand out of view.</p>
+<div class="controls">
+<button id="startLaptop" hidden>Start built-in camera</button>
+<select id="webcamDevice" aria-label="Browser camera" hidden><option value="">Default camera</option></select>
+<button id="startHand">Start webcam</button><button id="stopHand" hidden>Stop webcam</button>
+<select id="viewAngle" aria-label="Camera angle"><option value="front">Front · tap down on screen</option><option value="overhead">Overhead · tap toward table</option></select>
+<label><input id="practice" type="checkbox" checked> Practice only</label>
+</div>
+<p id="laptopNote" hidden>Start built-in camera opens the laptop sensor directly through Linux without a browser permission prompt. Video stays on this computer. Use Start browser webcam for USB cameras.</p>
+<div id="handStatus" role="status">Webcam off</div>
+<div id="practiceResult" role="status" aria-atomic="true" hidden></div>
+<div id="preview" hidden><video id="webcam" playsinline muted></video><canvas id="laptopFeed" hidden></canvas><canvas id="handOverlay"></canvas></div>
+<div class="controls"><select id="markTarget" aria-label="Align a target"><option value="">Align target with a prop…</option>
+<option value="small_box">Red box</option><option value="long_box">Green box</option><option value="tape_roll">Tape roll</option><option value="t_piece">T-piece</option></select>
+<button id="resetMarks">Reset targets</button></div>
+<p>Targets follow the map. To line one up with a physical prop, select its name and click its center in the preview. Realign after moving the prop.</p>
+<p>Hand tracking runs in this browser. Webcam frames never go to OpenAI. Uncheck Practice only to request Home for a simulated object with an active timer. Existing timers keep running. This control cannot move the real arm.</p>
+</details></section>
+<script type="module" src="/webcam.mjs"></script>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const items = {
+ small_box:['Red box','#ff5542','<rect x="-15" y="-20" width="30" height="40"/>'],
+ long_box:['Green box','#23d890','<rect x="-12.5" y="-45" width="25" height="90"/>'],
+ tape_roll:['Tape roll','#efcc84','<circle r="39" fill="none" stroke-width="6"/>'],
+ t_piece:['T-piece','#eb63db','<path d="M-40 -40H-20V-10H40V10H-20V40H-40Z"/>']
+};
+const transform=(x,y)=>'translate('+(260-y)+' '+(390-x)+')';
+for(const [name,[label,color,shape]] of Object.entries(items)){
+ for(const [layer,cls] of [['homes','ghost'],['pieces','piece']]){
+  $(layer).insertAdjacentHTML('beforeend','<g id="'+layer+name+'" class="'+cls+'" data-name="'+name+'" fill="'+color+'">'+shape+'</g>');
+ }
+ if(name==='tape_roll'){
+  $('pieces'+name).firstChild.setAttribute('stroke','#ba8b32');
+  $('pieces'+name).firstChild.setAttribute('pointer-events','all');
+ }
+ const row=document.createElement('div');
+ row.className='row';
+ row.innerHTML='<span class="dot" style="background:'+color+'"></span><b>'+label+'</b><time id="'+name+'"></time><button>Move</button><button>Home</button>';
+ const [away,home]=row.querySelectorAll('button');
+ away.onclick=()=>move({name,sample:true});
+ home.onclick=()=>move({name,home:true});
+ $('rows').append(row);
+}
+let drag=null, busy=false;
+const targets = {};
+function showVision(v){
+ $('model').textContent='OpenAI · '+v.model+' · '+v.tier+' · '+v.calls+' requests started';
+ $('mode').textContent=v.paused?'Review needed':v.enabled?'OpenAI pick and place':'Local scheduler';
+ $('summary').textContent=v.message+(v.camera&&!v.paused&&!busy?' · '+v.camera+' ('+v.frames+' frames)':'');
+ $('local').hidden=!v.enabled;
+ $('auto').hidden=v.enabled&&!v.paused;
+ $('auto').textContent=v.paused?'Retry and resume':'Enable OpenAI';
+ $('inspect').disabled=busy||v.busy;
+ $('auto').disabled=(busy&&!v.holding)||v.busy;
+ $('local').disabled=busy;
+ $('put_back').hidden=!v.holding;
+ $('pickup').hidden=!v.overhead;
+ if(v.overhead){
+  const url='/pickup.jpg?call='+v.calls;
+  if($('markers').getAttribute('src')!==url)$('markers').src=url;
+  const action={pick_and_lift:'Pick and lift',place_home:'Place at home',place_buffer:'Place in buffer'};
+  $('command').textContent=v.marker?'Point '+v.marker+' · '+action[v.action]:'Selecting point';
+ }
+ const result=v.result;
+ const labels=$('labels');
+ labels.replaceChildren();
+ if(!result)return;
+ for(const [name,[label]] of Object.entries(items)){
+  const tag=document.createElement('span');
+  tag.textContent=label+' · '+result[name];
+  if(name===result.pick)tag.textContent+=' · '+result.grip.replace('_',' ')+' grip';
+  labels.append(tag);
+ }
+}
+for(const action of ['auto','local','inspect','put_back']){
+ $(action).onclick=()=>move({vision:action});
+}
+async function refresh(){
+ try{
+  const [state,vision]=await Promise.all(['/state','/vision'].map(url=>fetch(url).then(r=>r.json())));
+  const active=Object.keys(state).find(n=>state[n].phase);
+  const external=Object.values(state).some(row=>row.external);
+  busy=!!active||external;
+  showVision(vision);
+  window.dispatchEvent(new CustomEvent('deskstate',{detail:{state,vision,busy}}));
+  let count=0;
+  for(const [name,{x,y,home,seconds,waiting_for=[],phase,error,height}] of Object.entries(state)){
+   targets[name]=home;
+   $('homes'+name).setAttribute('transform',transform(...home));
+   if(drag?.name!==name) $('pieces'+name).setAttribute('transform',transform(x,y));
+   const blockers=waiting_for.map(id=>items[id]?.[0]||'Arm').join(', ');
+   const countdown=seconds>0?seconds+'s':'';
+   $(name).textContent=phase ? phase+' · '+height+' mm' : error || (seconds===null?(vision.enabled&&!vision.result?'Watching':'In place'):blockers?
+     [countdown,'Waiting for '+blockers].filter(Boolean).join(' · '):countdown||'Queued');
+   $(name).classList.toggle('away',seconds!==null);
+   $(name).nextElementSibling.disabled=busy;
+   $(name).parentElement.lastChild.disabled=busy||vision.busy||seconds===null;
+   if(seconds!==null) count++;
+  }
+  $('status').textContent=vision.paused?'Review needed':external?'RUA control':active?items[active][0]+' · '+state[active].phase:vision.busy?'Checking view':count?count+' displaced':vision.enabled?'Monitoring':'All in place';
+  $('status').classList.toggle('warn',count>0);
+ }catch{$('status').textContent='Offline';$('status').className='warn'}
+}
+async function move(cmd){
+ try{
+  const response=await fetch(cmd.vision?'/vision':'/move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cmd)});
+  $('message').textContent=(await response.json()).error||'';
+ }catch{$('message').textContent='Request failed. Check the simulator.'}
+ await refresh();
+}
+const map=$('map');
+function point(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse());
+ return {x:390-p.y,y:260-p.x};
+}
+map.onpointerdown=e=>{
+ const group=e.target.closest('.piece');
+ if(!group||drag||busy)return;
+ const {x,y}=point(e), m=group.transform.baseVal[0].matrix;
+ drag={name:group.dataset.name,group,dx:390-m.f-x,dy:260-m.e-y};
+ map.setPointerCapture(e.pointerId);
+};
+map.onpointermove=e=>{
+ if(!drag)return;
+ const p=point(e);
+ drag.x=Math.round(p.x+drag.dx);drag.y=Math.round(p.y+drag.dy);
+ drag.group.setAttribute('transform',transform(drag.x,drag.y));
+};
+map.onpointerup=()=>{
+ if(!drag)return;
+ const {name,x,y}=drag;drag=null;
+ if(x===undefined)return;
+ const spot=Object.values(targets).find(([a,b])=>Math.hypot(a-x,b-y)<=16);
+ move({name,x:spot?.[0]??x,y:spot?.[1]??y});
+};
+map.onpointercancel=()=>{drag=null;refresh()};
+function snapshot(){$('live').src='/live.jpg?t='+Date.now()}
+$('live').onload=()=>{$('cam').textContent='Fixed camera';setTimeout(snapshot,busy?130:850)};
+$('live').onerror=()=>{$('cam').textContent='Retrying';setTimeout(snapshot,2000)};
+snapshot();refresh();setInterval(refresh,200);
+</script>
+</html>

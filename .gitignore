@@ -25,3 +25,6 @@ recordings/
 *.log
 .DS_Store
 logs/arm-watch.log
+
+# Local MediaPipe runtime and hand landmarks
+sim/.hand/

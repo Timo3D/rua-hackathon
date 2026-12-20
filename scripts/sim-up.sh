@@ -20,7 +20,7 @@ Terminal 1 (server; wait for "Simulator plant sockets are ready"):
     --work-directory /tmp/hebbian-server --simulator-connect-seconds 300
 
 Terminal 2 (MuJoCo; prints nothing once connected):
-  cd $RUA_DIR && uv run --locked python examples/mujoco_sim/run.py --socket-directory /tmp/hebbian-server
+  cd $RUA_DIR && uv run --locked --with opencv-python-headless==5.1.0.95 python "$TEAM_REPO/sim/run_scene.py" --socket-directory /tmp/hebbian-server
 
 Terminal 3 (check):
   export RUA_API_URL=http://127.0.0.1:8792 && rua connect --no-record && rua state
