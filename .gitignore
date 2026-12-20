@@ -24,3 +24,4 @@ obs/
 recordings/
 *.log
 .DS_Store
+logs/arm-watch.log
