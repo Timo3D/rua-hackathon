@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RUA · Table restoration</title>
+<style>
+*{box-sizing:border-box} body{background:#101718;color:#ecf5f2;font:16px/1.45 system-ui;margin:auto;padding:3vh 4vw;max-width:1240px}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:clamp(23px,4vw,40px);letter-spacing:-.04em;margin:0}
+small,figcaption{color:#adc6bd} b{color:#90eac2}#mode{border:1px solid;padding:6px 14px;border-radius:40px}
+#status{font-size:22px;margin:18px 0}
+section{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+figure{margin:0}img,canvas{width:100%;display:block;border-radius:12px;background:#202b2b;aspect-ratio:4/3;object-fit:contain}
+figcaption{margin:6px 0}button{cursor:pointer;color:inherit;background:#263635;border:1px solid #47605d;border-radius:8px;padding:9px 15px;font:inherit}
+button:hover{border-color:#91ebbf}button:disabled{opacity:.5;cursor:default}#pause{background:#963e30;border-color:#dc795c}
+.row{border-bottom:1px solid #34413f;padding:12px 0}.row span{flex:1;min-width:140px}nav{margin-top:18px}
+canvas{max-width:480px} [hidden]{display:none}#reply{color:#a8dfcb}
+@media(max-width:650px){section{grid-template-columns:1fr} .row{gap:6px}button{padding:8px}}
+</style>
+<header><h1>Table restoration</h1><b id="mode">Connecting</b><button id="pause">Pause run</button></header>
+<p id="status" role="status">Waiting for wrist video</p>
+<section>
+<figure><img id="ref" alt="Taught home layout"><figcaption>Home reference</figcaption></figure>
+<figure><img id="live" alt="Live wrist feed"><figcaption id="caption">Wrist camera · Robot 20</figcaption></figure>
+</section>
+<div id="tools"></div>
+<nav><button id="gesture">Enable double tap</button><button id="mic">Voice command</button><button id="say">Read status · AI voice</button></nav>
+<p id="reply" aria-live="polite">Say “keep the tape” or “restore the light”. Voice clips go to OpenAI.</p>
+<video hidden muted playsinline id="video"></video><canvas hidden id="hand"></canvas><p id="hint"></p>
+<small>Only the terminal can start real motion. A software pause can be delayed. Keep the hardware cutoff accessible.</small>
+<script type="module">
+import {DoubleTap,measure} from '/gesture.mjs'
+const $=id=>document.getElementById(id)
+let state,online=false
+async function send(path,body){
+  const res=await fetch(path,{method:'POST',body})
+  if(!res.ok)throw Error('Command unavailable. Check the terminal.')
+  return res
+}
+function error(e){$('reply').textContent=e.message}
+async function command(action,name){
+  try{$('reply').textContent=(await (await send('/command',JSON.stringify({action,name}))).json()).reply}catch(e){error(e)}
+}
+$('pause').onclick=()=>command('pause')
+function updateTools(){
+  for(const name of state.tools){
+    if(!$(name)){
+      const row=document.createElement('div');row.className='row'
+      const label=document.createElement('span');label.id=name;row.append(label)
+      for(const action of ['restore','keep','allow']){
+        const button=document.createElement('button')
+        button.textContent=action[0].toUpperCase()+action.slice(1)
+        button.onclick=()=>command(action,name);row.append(button)
+      }
+      $('tools').append(row)
+    }
+    const detail=state.excluded.includes(name)?'keep':state.priority===name?'requested':
+      ['in_use','unclear','displaced'].find(k=>state.scene[k]?.includes(name))|| (state.scene.pick?'home':'watching')
+    $(name).textContent=name+' · '+detail.replace('_',' ')
+  }
+  for(const b of document.querySelectorAll('.row button'))b.disabled=state.busy||!state.fresh
+}
+async function refresh(){
+  try{
+    state=await (await fetch('/status')).json();online=state.fresh
+    $('mode').textContent=state.monitor?'READ ONLY':state.auto?'LIVE MOTION':'PREVIEW'
+    if(state.monitor){
+      $('ref').parentElement.hidden=true
+      document.querySelector('nav').hidden=true
+      document.querySelector('section').style.gridTemplateColumns='1fr'
+      document.querySelector('section').style.maxWidth='780px'
+      $('pause').textContent='End monitor'
+      $('reply').textContent='Camera and arm feedback only. No movement controls.'
+    }
+    $('mode').style.color=state.auto?'#ffa690':'#90eac2'
+    $('status').textContent=online?state.message:'Stale camera'
+    if(!state.monitor&&!$('ref').naturalWidth)$('ref').src='/image/reference'
+    if($('live').complete)$('live').src='/image/live?t='+Date.now()
+    const t=state.target
+    $('caption').textContent=t?t.name+' · '+t.xy.join(', ')+' mm · '+t.rotation+'° from home':'Wrist camera · Robot 20'
+    updateTools()
+  }catch{online=false;$('status').textContent='Disconnected · check the terminal and arm'}
+  setTimeout(refresh,350)
+}
+refresh()
+$('mic').onclick=async()=>{
+  let stream
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:true})
+    const rec=new MediaRecorder(stream,{mimeType:'audio/webm'}),chunks=[]
+    rec.ondataavailable=e=>chunks.push(e.data)
+    rec.onstop=async()=>{
+      stream.getTracks().forEach(t=>t.stop())
+      try{$('reply').textContent=(await (await send('/voice',new Blob(chunks))).json()).reply}catch(e){error(e)}
+      $('mic').disabled=false
+    }
+    rec.start();$('mic').disabled=true;$('reply').textContent='Listening for 4 seconds…'
+    setTimeout(()=>rec.stop(),4000)
+  }catch(e){stream?.getTracks().forEach(t=>t.stop());error(e)}
+}
+$('say').onclick=async()=>{
+  try{const src=URL.createObjectURL(await (await send('/speech')).blob())
+    const audio=new Audio(src);audio.onended=()=>URL.revokeObjectURL(src);await audio.play()
+  }catch(e){error(e)}
+}
+$('gesture').onclick=async()=>{
+  const video=$('video'),canvas=$('hand'),ctx=canvas.getContext('2d'),tap=new DoubleTap()
+  try{
+    const {HandLandmarker,FilesetResolver}=await import('/hand/vision_bundle.mjs')
+    const files=await FilesetResolver.forVisionTasks('/hand/wasm')
+    const model=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'/hand/hand_landmarker.task',delegate:'CPU'},runningMode:'VIDEO',numHands:2})
+    video.srcObject=await navigator.mediaDevices.getUserMedia({video:true})
+    await video.play();canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.hidden=false
+    let active=true,last=-1
+    $('gesture').textContent='Stop gestures'
+    $('gesture').onclick=()=>{active=false;video.srcObject.getTracks().forEach(t=>t.stop());model.close();canvas.hidden=true;$('gesture').disabled=true;$('hint').textContent='Reload to enable gestures again.'}
+    function draw(now){
+      if(!active)return
+      requestAnimationFrame(draw)
+      if(!online||state.busy||last===video.currentTime){if(!online||state.busy)tap.reset();return}
+      last=video.currentTime
+      const w=canvas.width,h=canvas.height
+      ctx.save();ctx.translate(w,0);ctx.scale(-1,1);ctx.drawImage(video,0,0,w,h);ctx.restore()
+      const targets=state.tools.map((id,i)=>({id,x:(i+.5)*w/state.tools.length,y:h*.55,radius:Math.min(w/state.tools.length*.44,h*.25)}))
+      for(const t of targets){
+        ctx.beginPath();ctx.arc(t.x,t.y,t.radius,0,Math.PI*2);ctx.strokeStyle='#8fffc3';ctx.lineWidth=4;ctx.stroke()
+        ctx.textAlign='center';ctx.font='bold 20px system-ui';ctx.fillStyle='white';ctx.fillText(t.id,t.x,t.y)
+      }
+      const hand=measure(model.detectForVideo(video,now),w,h,false,targets)
+      const name=tap.update(hand,now)
+      $('hint').textContent=tap.message
+      if(name)command('restore',name)
+    }
+    requestAnimationFrame(draw)
+  }catch(e){video.srcObject?.getTracks().forEach(t=>t.stop());error(e)}
+}
+</script>
+</html>

@@ -37,7 +37,9 @@ class Wrist:
             joint = joints[name]
             axis = np.fromstring(joint.find("axis").get("xyz"), sep=" ")
             self.chain.append((origin(joint), axis))
-            self.limits.append([float(joint.find("limit").get(k)) for k in ("lower", "upper")])
+            self.limits.append(
+                [float(joint.find("limit").get(k)) for k in ("lower", "upper")]
+            )
         tool = joints["gripper_frame_joint"]
         board = joints["wrist_camera_board_joint"]
         if any(
