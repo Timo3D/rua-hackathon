@@ -1,1 +1,4 @@
 run,time,driver,task,code_version,result,failure_reason,notes
+1,2026-12-20T10:55:52+08:00,Tim,Enable and save upright home,RUA CLI 0.3.0,holding,,Robot 20 operator-confirmed upright pose. All five joints matched saved rest pose. Recorded session.
+2,2026-12-20T10:57:00+08:00,Tim,Base pan +3 degrees and return to upright home,RUA CLI 0.3.0,completed,,Both steps reached at 3 deg/s cap. Return error 0.5 deg on pan. Gripper unchanged.
+3,2026-12-20T11:36:09+08:00,Tim,Base pan +45 degrees (right) and return (scripts/pan-test.sh),RUA CLI 0.3.0,completed,,Pan 2.8 -> 47.8 -> 3.1 deg (return error 0.3 deg). First run after organisers fixed the arm's power. Arm left enabled and holding.
