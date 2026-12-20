@@ -1,6 +1,6 @@
 # Ideas
 
-Two candidates. When we choose, record it in [decisions.md](decisions.md) and update the README status.
+The team's current project direction is a table-cleaning assistant, with the first tier as the MVP. The earlier painting booth and workbench concepts remain documented below as alternatives considered.
 
 What makes an idea survive the day: the arm needs about 15 mm of accuracy, not 2 mm, and the AI's reasoning is visible on a screen. The SO-101 is a 5-DOF hobby arm with a soft gripper. It sags under load, and camera-to-millimetre mapping drifts when a camera is bumped.
 
@@ -60,3 +60,17 @@ Scores are judgement, 1 to 5.
 | Main risk | Pencil contact under arm sag | Grasping varied tools |
 
 Recommendation from the 19 Dec review: the painting booth.
+
+## C. Table-cleaning assistant (current direction)
+
+The robot arm helps clear a table, starting from a sample image and growing toward interactive, autonomous cleanup.
+
+| Tier | Capability | Scope |
+|---|---|---|
+| **1 — MVP** | Sample image of the arm cleaning a table | Demonstrate the arm cleaning a staged table setup, with a sample image as the project reference. |
+| 2 | Select items through the camera | While the arm is working, signal to the camera which item or area you want cleaned. |
+| 3 | Autonomous cleanup | The system recognizes when an item is no longer needed and can be cleared. |
+| 4 | Voice updates to table setting | Give real-time spoken updates about the table setup. |
+| 5 | Spoken robot responses | Let the arm speak back to the user. |
+
+Build Tier 1 first. Treat Tiers 2–5 as extensions if time allows.

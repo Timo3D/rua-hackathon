@@ -10,7 +10,7 @@ Our single source of truth for the Hebbian Robotics x OpenAI Physical AI Hackath
 
 | | |
 |---|---|
-| Idea | **Not decided.** Candidates in [docs/ideas.md](docs/ideas.md) |
+| Idea | **Table-cleaning assistant. Tier 1 is the MVP; Tiers 2–5 are stretch goals.** See [docs/ideas.md](docs/ideas.md#c-table-cleaning-assistant-current-direction) |
 | Sim rehearsal | Done on Apple Silicon (19 Dec): server, MuJoCo, CLI jobs, cameras. OpenAI agent not yet run |
 | Arm on the day | `host2-robot20` on Hebbian RUA Cloud, assigned to our workspace. Details in [docs/setup.md](docs/setup.md#our-robot) |
 | Roles | Unassigned. See [docs/plan.md](docs/plan.md#roles) |

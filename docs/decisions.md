@@ -14,6 +14,11 @@ Template:
 
 ---
 
+## 2026-12-20 — Table-cleaning assistant, Tier 1 MVP
+**Decision:** The current project direction is a table-cleaning assistant. Tier 1—an arm-cleaning-table demo guided by a sample image—is the MVP. Tiers 2–5 are stretch goals listed in [ideas.md](ideas.md#c-table-cleaning-assistant-current-direction).
+**Why:** The first tier gives the team a concrete, demonstrable baseline, while the remaining tiers define a clear path for interaction and autonomy.
+**Who:** Team
+
 ## 2026-12-19 — Use only OpenAI models and tools
 **Decision:** All model calls go to OpenAI. Prefer low-latency options.
 **Why:** It's an OpenAI co-hosted event, and the team wants a fast, conversational demo.
@@ -30,6 +35,5 @@ Template:
 **Who:** Tim
 
 ## Pending
-- Which idea: painting booth or workbench assistant ([ideas.md](ideas.md))
 - Role assignments ([plan.md](plan.md#roles))
 - Project name
