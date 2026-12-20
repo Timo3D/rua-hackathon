@@ -18,6 +18,30 @@
 # arm settles, corrects once, and saves the corrected target for later visits.
 set -euo pipefail
 . "$(dirname "$0")/_rua-env.sh"
+# The cloud sometimes answers "Too many requests" (HTTP 429). Wait and ask again, for up to about
+# a minute. Every command here sets an absolute target, so asking twice is safe.
+rua() {
+  local try out code err
+  err="$(mktemp)"
+  for try in 1 2 3 4 5 6 7 8; do
+    code=0
+    if [ -n "${RUA_INPUT+x}" ]; then
+      out="$(printf '%s' "$RUA_INPUT" | command rua "$@" 2>"$err")" || code=$?
+    else
+      out="$(command rua "$@" 2>"$err" </dev/null)" || code=$?
+    fi
+    if [ "$code" -ne 0 ] && { grep -q 'Too many requests' "$err" || grep -q 'Too many requests' <<<"$out"; }; then
+      echo "  the arm service is busy (too many requests): asking again in $((try * 2)) s" >&2
+      sleep $((try * 2))
+      continue
+    fi
+    break
+  done
+  [ -z "$out" ] || printf '%s\n' "$out"
+  cat "$err" >&2
+  rm -f "$err"
+  return "$code"
+}
 FILE="${POSITIONS_FILE:-$REPO/poses/positions.json}"
 SPEED=20; DRY=0; STEPS=()
 while [ $# -gt 0 ]; do
@@ -77,7 +101,7 @@ case "$mode" in
 esac
 
 OUT="$(mktemp)"
-run() { rua job run - --purpose "$1" >"$OUT" 2>&1; }
+run() { RUA_INPUT="$(cat)" rua job run - --purpose "$1" >"$OUT" 2>&1; }
 move() { # move <purpose> <joints>
   jq -nc --arg a "$ARM" --argjson j "$2" --argjson v "$SPEED" \
     '{steps: [{arms: {($a): {goal: {joints_degrees: $j}, max_joint_speed_degrees_per_second: $v}}}]}' | run "$1"
