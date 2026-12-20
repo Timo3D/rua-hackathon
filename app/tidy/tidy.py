@@ -101,6 +101,8 @@ def api_key():
 class Bench:
     """What the program believes about the bench. The camera page and the operator keep it honest."""
 
+    shift = (0.0, 0.0)   # millimetres added to every camera-found spot, set with --shift
+
     def __init__(self, live, speed, idle, auto):
         self.live, self.speed, self.idle, self.auto = live, speed, idle, auto
         now = time.time()
@@ -166,7 +168,7 @@ class Bench:
 
     def seen_spot(self, tool, u, v):
         """Positions for picking a tool up where the camera sees it: (above, grip, positions file), or the reason not."""
-        x, y = (np.array([u, v, 1.0]) @ self.picture_to_table()).tolist()
+        x, y = (np.array([u, v, 1.0]) @ self.picture_to_table() + np.array(self.shift)).tolist()
         bench, place, above = self.positions[self.spots(tool, "bench")[1]], self.positions[self.spots(tool, "place")[1]], self.positions[f"{tool}-up"]
         b, d = np.array(bench["tool_position_mm"]), np.array(place["tool_position_mm"])
         # Height: start from the height this tool is gripped at in its storage place, then follow the
@@ -175,7 +177,7 @@ class Bench:
         z = float(d[2] + along * (b[2] - d[2]))
         lean_place, lean_bench = self.arm.tilt(place["joints_degrees"]), self.arm.tilt(bench["joints_degrees"])
         self.seen = {"tool": tool, "u": u, "v": v, "x": round(x), "y": round(y), "at": time.strftime("%H:%M:%S")}
-        where = f"the camera puts the {tool} at table x {x:.0f}, y {y:.0f} mm"
+        where = f"the camera puts the {tool} at table x {x:.0f}, y {y:.0f} mm" + (f" (after a shift of {self.shift[0]:+.0f}, {self.shift[1]:+.0f} mm)" if any(self.shift) else "")
         if not 100 <= math.hypot(x - self.arm.axis_x, y) <= 330 or x < 20:
             return f"{where}, which the arm cannot reach"
         low = self.arm.reach(x, y, z, lean_place + along * (lean_bench - lean_place), bench["joints_degrees"])
@@ -465,12 +467,18 @@ def main():
     parser.add_argument("--idle", type=int, default=60, help="seconds a tool may sit untouched on the bench before it is put away (default 60)")
     parser.add_argument("--auto", action="store_true", help="start with the idle check on. Otherwise tick the box on the page")
     parser.add_argument("--port", type=int, default=8794)
+    parser.add_argument("--shift", metavar="X,Y", default="0,0", help="millimetres added to every spot the camera finds, when the gripper comes down beside the tool: X away from the arm's base, Y to the arm's left (default 0,0)")
     parser.add_argument("--once", metavar="TEXT", help="run one typed instruction in the terminal and exit, without the page")
     args = parser.parse_args()
     key = api_key()
     if not key:
         sys.exit("Stopped: no OpenAI key. Put OPENAI_API_KEY=... in the repo's .env file.")
     bench = Bench(args.live, args.speed, args.idle, args.auto and not args.once)
+    try:
+        bench.shift = tuple(float(a) for a in args.shift.split(','))
+        assert len(bench.shift) == 2 and all(abs(a) <= 60 for a in bench.shift)
+    except (ValueError, AssertionError):
+        sys.exit('--shift takes two numbers of at most 60 mm, like --shift 15,-10')
     missing = [p for tool in CATALOGUE for place in ("bench", "place") for p in bench.spots(tool, place) if p not in bench.positions]
     if missing or "home" not in bench.positions:
         sys.exit(f"Stopped: positions not recorded yet: {', '.join(missing) or 'home'}. See poses/README.md.")

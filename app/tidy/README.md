@@ -41,6 +41,8 @@ python3 app/tidy/tidy.py --live    # the driver runs this: the arm moves
 
 Open http://127.0.0.1:8794/. Before a live run, enable the arm, put each tool on its bench spot and keep hands clear. **STOP** on the page stops the arm where it is. After a stop or a failed step nothing more is sent until someone presses **Resume**.
 
+If the gripper comes down beside a tool the camera found, start with `--shift X,Y`: millimetres added to every camera-found spot, X away from the arm's base and Y to the arm's left (for example `--shift 15,-10`). Checked in a dry run only, not on the arm.
+
 The model defaults to `gpt-6-astra` on the Ultrafast tier, about 3 seconds per planning step on 20 December. `OPENAI_MODEL=gpt-6.3-astra` also works, more slowly.
 
 ## Verified so far
