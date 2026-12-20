@@ -12,7 +12,7 @@ Our single source of truth for the Hebbian Robotics x OpenAI Physical AI Hackath
 |---|---|
 | Idea | **Not decided.** Candidates in [docs/ideas.md](docs/ideas.md) |
 | Sim rehearsal | Done on Apple Silicon (19 Dec): server, MuJoCo, CLI jobs, cameras. OpenAI agent not yet run |
-| Arm on the day | Hebbian RUA Cloud, assigned at the briefing (to confirm) |
+| Arm on the day | `host2-robot20` on Hebbian RUA Cloud, assigned to our workspace. Details in [docs/setup.md](docs/setup.md#our-robot) |
 | Roles | Unassigned. See [docs/plan.md](docs/plan.md#roles) |
 
 Update this table when any of it changes.
