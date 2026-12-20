@@ -1,0 +1,46 @@
+{
+  "spot": "wrench",
+  "arm": "host2-robot2-arm1",
+  "robot": "5f568422-444e-4c82-bfcd-238810552b3a",
+  "grasp": {
+    "revision": 0,
+    "joints_degrees": [
+      5.061443115801596,
+      22.695542967632736,
+      11.75062452737428,
+      5.867968440594257,
+      -87.43269180152468
+    ],
+    "tool_position_mm": [
+      379.89226333373375,
+      -29.606358858348766,
+      29.732540474624464
+    ],
+    "degrees_from_down": 49.68622280284312,
+    "opening": 0.9898255813953488,
+    "taught_at": "2026-12-20T12:51:11.697077+08:00",
+    "taught_by": "Skyfall driver"
+  },
+  "hover": {
+    "opening": 0.9898255813953488,
+    "joints_degrees": [
+      5.061442522851396,
+      17.89012999502278,
+      9.536626281126651,
+      12.886421472920082,
+      -87.43269566564625
+    ],
+    "tool_position_mm": [
+      379.8007787453645,
+      -29.598306208619007,
+      49.704213388199555
+    ],
+    "source": "RUA kinematic preview 20 mm above measured grasp. Untested on hardware."
+  },
+  "label": [
+    470,
+    650
+  ],
+  "retired": true,
+  "note": "Run 10 missed the lift endpoint. The tool moved relative to the wrench during inspection. Keep this pose for diagnostics and teach a fresh grasp before another run."
+}

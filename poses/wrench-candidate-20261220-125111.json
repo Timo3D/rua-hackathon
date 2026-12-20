@@ -1,0 +1,24 @@
+{
+  "arm": "host2-robot2-arm1",
+  "spot": "wrench",
+  "candidate": {
+    "revision": 0,
+    "joints_degrees": [
+      5.061443115801596,
+      22.695542967632736,
+      11.75062452737428,
+      5.867968440594257,
+      -87.43269180152468
+    ],
+    "tool_position_mm": [
+      379.89226333373375,
+      -29.606358858348766,
+      29.732540474624464
+    ],
+    "degrees_from_down": 49.68622280284312,
+    "opening": 0.9898255813953488,
+    "taught_at": "2026-12-20T12:51:11.697077+08:00",
+    "taught_by": "Skyfall driver"
+  },
+  "note": "Driver positioned open jaws. Pending alignment check. No hover paired."
+}

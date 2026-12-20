@@ -1,0 +1,5 @@
+[project]
+name = "wrench"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = ["hebbian-rua==0.3.0", "livekit==1.4.0", "opencv-python==5.1.0.95", "numpy>=2.3"]
