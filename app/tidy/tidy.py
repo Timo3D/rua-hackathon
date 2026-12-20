@@ -14,9 +14,15 @@ Run it:  python3 app/tidy/tidy.py            plans only, the arm does not move
          python3 app/tidy/tidy.py --live     the driver runs this: the arm moves
 Then open http://127.0.0.1:8794/
 """
-import argparse, json, os, signal, subprocess, sys, threading, time, urllib.error, urllib.request
+import argparse, json, math, os, signal, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+try:   # only the camera-found pick needs these
+    import numpy as np
+    from kinematics import Arm
+except ImportError:
+    np = Arm = None
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
@@ -41,6 +47,12 @@ it. A safety layer rejects impossible steps and tells you why.
 - Idle check: return every tool on the bench that has gone untouched for at least the idle
   threshold. Leave recently touched tools where they are: the engineer is using them.
 - Follow a typed instruction from the operator when one is given.
+- Camera: when a picture of the bench is attached, find each tool you are about to pick up from the
+  bench in that picture and pass the point where the gripper should close on it as seen_x and seen_y:
+  the middle of the fill light, the middle of the screwdriver's handle, or the point on the tape
+  roll's wall nearest the arm's base. If you cannot clearly see the tool, do not pick it up; say so.
+  A tool in its storage place is always picked up from its recorded spot: pass null for both.
+  With no picture attached, pass null for both.
 - The bench state comes with every request. Call get_bench_state only if you need a fresh one.
 - Plan the whole sequence first, then issue all of its function calls in one turn, in order. They
   run one after another, and if one fails the rest are cancelled.
@@ -53,9 +65,13 @@ TOOL_SPECS = [
      "description": "Where every tool is, how long since a hand touched it, and what the gripper holds.",
      "parameters": {"type": "object", "properties": {}, "required": [], "additionalProperties": False}},
     {"type": "function", "name": "pick_up", "strict": True,
-     "description": "Move above the tool where it currently is, open the jaws, lower, grip it and lift it clear.",
-     "parameters": {"type": "object", "properties": {"tool": {"type": "string", "enum": list(CATALOGUE)}},
-                    "required": ["tool"], "additionalProperties": False}},
+     "description": "Move above the tool, open the jaws, lower, grip it and lift it clear. With seen_x and seen_y the arm goes to "
+                    "where you see the tool in the attached picture; with null for both it goes to the tool's recorded spot.",
+     "parameters": {"type": "object", "properties": {
+         "tool": {"type": "string", "enum": list(CATALOGUE)},
+         "seen_x": {"type": ["number", "null"], "description": "Picture x of the grip point, 0 at the left edge to 1000 at the right edge"},
+         "seen_y": {"type": ["number", "null"], "description": "Picture y of the grip point, 0 at the top edge to 1000 at the bottom edge"}},
+                    "required": ["tool", "seen_x", "seen_y"], "additionalProperties": False}},
     {"type": "function", "name": "put_down", "strict": True,
      "description": "Carry the held tool to one of its two locations, lower it, let go and rise clear.",
      "parameters": {"type": "object", "properties": {"tool": {"type": "string", "enum": list(CATALOGUE)},
@@ -97,6 +113,10 @@ class Bench:
         self.lock = threading.Lock()
         self.process = None
         self.positions = json.loads((REPO / "poses/positions.json").read_text())
+        # Camera-found picks: the page sends pictures and the operator's marks; see seen_spot().
+        self.camera_on, self.frame, self.frame_at, self.pairs, self.seen = False, None, 0.0, {}, None
+        urdf = Path(os.environ.get("SO101_URDF") or REPO.parent / "rua/robots/so101/robot-soft-gripper-camera.urdf")
+        self.arm = Arm(urdf) if Arm and urdf.is_file() else None
 
     def say(self, kind, text):
         entry = {"at": time.strftime("%H:%M:%S"), "kind": kind, "text": text}
@@ -120,10 +140,66 @@ class Bench:
             return f"{tool}-drop-up", f"{tool}-drop-grip" if has(f"{tool}-drop-grip") else f"{tool}-drop", f"{tool}-drop-place"
         return f"corner-{tool}-up", f"corner-{tool}", f"corner-{tool}-place"
 
-    def replay(self, steps):
-        """Replay taught positions with scripts/goto.sh. Returns (ok, last lines of its output)."""
+    # --- finding a tool with the camera ---------------------------------------------------------
+    def picture_to_table(self):
+        """The map from picture points (0 to 1) to table mm, fitted to the operator's marks. A mark is a
+        click on a tool while it sat on a recorded spot. Needs three or more that are not in a line."""
+        marks = list(self.pairs.values())
+        if not np or len(marks) < 3:
+            return None
+        picture = np.array([[u, v, 1.0] for u, v, _, _ in marks])
+        fit, _, rank, _ = np.linalg.lstsq(picture, np.array([[x, y] for _, _, x, y in marks]), rcond=None)
+        spread = np.linalg.svd(picture[:, :2] - picture[:, :2].mean(0), compute_uv=False)[-1]
+        return fit if rank == 3 and spread > 0.03 else None
+
+    def camera_problem(self):
+        """Why the planner cannot use the camera right now, or None if it can."""
+        if not self.camera_on:
+            return "finding tools with the camera is switched off"
+        if not self.arm:
+            return "numpy or the arm's URDF is missing on this computer"
+        if self.picture_to_table() is None:
+            return f"the camera is not calibrated: mark three tools on their recorded spots (marked so far: {len(self.pairs)})"
+        if time.time() - self.frame_at > 6:
+            return "the page has not sent a fresh picture"
+        return None
+
+    def seen_spot(self, tool, u, v):
+        """Positions for picking a tool up where the camera sees it: (above, grip, positions file), or the reason not."""
+        x, y = (np.array([u, v, 1.0]) @ self.picture_to_table()).tolist()
+        bench, place, above = self.positions[self.spots(tool, "bench")[1]], self.positions[self.spots(tool, "place")[1]], self.positions[f"{tool}-up"]
+        b, d = np.array(bench["tool_position_mm"]), np.array(place["tool_position_mm"])
+        # Height: start from the height this tool is gripped at in its storage place, then follow the
+        # slope its two recorded spots show. The arm's own height reading is not level across the table.
+        along = float(np.clip(np.dot(np.array([x, y]) - d[:2], b[:2] - d[:2]) / np.dot(b[:2] - d[:2], b[:2] - d[:2]), 0, 1.15))
+        z = float(d[2] + along * (b[2] - d[2]))
+        lean_place, lean_bench = self.arm.tilt(place["joints_degrees"]), self.arm.tilt(bench["joints_degrees"])
+        self.seen = {"tool": tool, "u": u, "v": v, "x": round(x), "y": round(y), "at": time.strftime("%H:%M:%S")}
+        where = f"the camera puts the {tool} at table x {x:.0f}, y {y:.0f} mm"
+        if not 100 <= math.hypot(x - self.arm.axis_x, y) <= 330 or x < 20:
+            return f"{where}, which the arm cannot reach"
+        low = self.arm.reach(x, y, z, lean_place + along * (lean_bench - lean_place), bench["joints_degrees"])
+        high = None if low is None else self.arm.reach(x, y, z + 70, self.arm.tilt(low), low)
+        if high is None:
+            return f"{where}, which the arm cannot reach with the gripper pointing down"
+
+        def position(q, like):   # the same allowance for sag as the recorded position it resembles
+            sag = np.array(like["setpoint_degrees"]) - np.array(like["joints_degrees"])
+            sag[[0, 4]] = 0
+            return {"arm": like["arm"], "joints_degrees": [round(float(a), 3) for a in q], "setpoint_degrees": [round(float(a), 3) for a in q + sag],
+                    "tool_position_mm": [round(float(a), 1) for a in self.arm.pose(q)[0]]}
+
+        handle, path = tempfile.mkstemp(prefix="tidy-positions-", suffix=".json")
+        with os.fdopen(handle, "w") as file:
+            json.dump({**self.positions, "seen-grip": position(low, bench), "seen-up": position(high, above)}, file)
+        self.say("camera", f"{where}, {math.hypot(x - b[0], y - b[1]):.0f} mm from its recorded bench spot. Grip height {z:.0f} mm.")
+        return "seen-up", "seen-grip", path
+
+    def replay(self, steps, positions=None):
+        """Replay positions with scripts/goto.sh. Returns (ok, last lines of its output)."""
         command = [str(REPO / "scripts/goto.sh"), "--speed", str(self.speed)] + ([] if self.live else ["--dry-run"]) + steps
-        self.process = subprocess.Popen(command, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        self.process = subprocess.Popen(command, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True,
+                                        env={**os.environ, **({"POSITIONS_FILE": positions} if positions else {})})
         try:
             out, _ = self.process.communicate(timeout=240)
         except subprocess.TimeoutExpired:
@@ -135,13 +211,29 @@ class Bench:
         return ok, " | ".join(lines[-2:])[-300:] if self.live or not ok else f"dry run: {len(steps)} steps planned, nothing sent"
 
     # --- the functions the model can call ------------------------------------------------------
-    def pick_up(self, tool):
+    def pick_up(self, tool, seen_x=None, seen_y=None):
         t = self.tools[tool]
         if self.holding:
             return f"REJECTED: the gripper already holds the {self.holding}. Put it down first."
         above, grip, _ = self.spots(tool, t["location"])
+        positions = None
+        if seen_x is not None and seen_y is not None:
+            if t["location"] != "bench":
+                return "REJECTED: a tool in its storage place is picked up from its recorded spot. Pass null for seen_x and seen_y."
+            if self.camera_problem():
+                return f"REJECTED: camera coordinates cannot be used: {self.camera_problem()}. Pass null to use the recorded spot."
+            if not (0 <= seen_x <= 1000 and 0 <= seen_y <= 1000):
+                return "REJECTED: seen_x and seen_y must be between 0 and 1000."
+            found = self.seen_spot(tool, seen_x / 1000, seen_y / 1000)
+            if isinstance(found, str):
+                return f"REJECTED: {found}. Nothing moved."
+            above, grip, positions = found
         steps = ([] if self.parked else ["home"]) + [above, f"jaws:{CATALOGUE[tool]['jaws_percent']}", grip, "close", above]
-        ok, detail = self.replay(steps)
+        try:
+            ok, detail = self.replay(steps, positions)
+        finally:
+            if positions:
+                os.unlink(positions)
         if not ok:
             return self.failed(f"pick_up({tool})", detail)
         self.parked, self.holding = True, tool
@@ -177,7 +269,7 @@ class Bench:
         if name == "get_bench_state":
             return json.dumps(self.state())
         if name == "pick_up" and args.get("tool") in CATALOGUE:
-            return self.pick_up(args["tool"])
+            return self.pick_up(args["tool"], args.get("seen_x"), args.get("seen_y"))
         if name == "put_down" and args.get("tool") in CATALOGUE and args.get("destination") in ("place", "bench"):
             return self.put_down(args["tool"], args["destination"])
         if name == "go_home":
@@ -201,7 +293,18 @@ def plan_and_act(bench, key, event):
             "reasoning": {"effort": "low"}}
     if TIER:
         base["service_tier"] = TIER
-    body = {**base, "input": [{"role": "user", "content": f"{event}\n\nBench state: {json.dumps(bench.state())}"}]}
+    text = f"{event}\n\nBench state: {json.dumps(bench.state())}"
+    content = [{"type": "input_text", "text": text}]
+    if bench.camera_problem() is None:
+        fit = bench.picture_to_table()
+        base_at = np.linalg.solve(fit[:2].T, np.array([bench.arm.axis_x, 0.0]) - fit[2]) * 1000
+        content[0]["text"] += (f"\n\nA picture of the bench, taken a moment ago, is attached. Picture coordinates run 0 to 1000 across and 0 to 1000 down. "
+                               f"The arm's base is at picture point ({base_at[0]:.0f}, {base_at[1]:.0f}), which may be outside the picture.")
+        content.append({"type": "input_image", "image_url": bench.frame})
+        bench.say("camera", "one picture of the bench goes to the planner with this request")
+    elif bench.camera_on:
+        content[0]["text"] += f"\n\nNo picture is attached: {bench.camera_problem()}."
+    body = {**base, "input": [{"role": "user", "content": content}]}
     started = time.time()
     for _ in range(14):
         reply = ask_openai(key, body)
@@ -282,7 +385,8 @@ def serve(bench, key, port):
             path = self.path.split("?")[0]
             if path == "/state":
                 return self.send(200, {**bench.state(), "busy": bench.busy, "fault": bench.fault, "live": bench.live,
-                                       "auto": bench.auto, "model": MODEL, "log": bench.log[-60:]})
+                                       "auto": bench.auto, "model": MODEL, "log": bench.log[-60:],
+                                       "camera": {"on": bench.camera_on, "problem": bench.camera_problem(), "marks": len(bench.pairs), "seen": bench.seen}})
             if path in files:
                 return self.send(200, files[path][0].read_bytes(), files[path][1])
             if path.startswith("/hand/"):
@@ -298,6 +402,22 @@ def serve(bench, key, port):
             except ValueError:
                 return self.send(400, {"error": "bad JSON"})
             tool = data.get("tool")
+            if self.path == "/frame" and str(data.get("image", "")).startswith("data:image/jpeg;base64,") and len(data["image"]) < 3_000_000:
+                bench.frame, bench.frame_at = data["image"], time.time()
+                return self.send(200, {"ok": True})
+            if self.path == "/camera":
+                bench.camera_on = bool(data.get("on"))
+                return self.send(200, {"ok": True})
+            if self.path == "/mark":   # the operator clicked a tool in the picture while it sat on a recorded spot
+                if data.get("clear"):
+                    bench.pairs.clear()
+                elif tool in CATALOGUE and data.get("location") in ("bench", "place"):
+                    spot = bench.positions[bench.spots(tool, data["location"])[1]]["tool_position_mm"]
+                    bench.pairs[(tool, data["location"])] = (float(data["u"]), float(data["v"]), spot[0], spot[1])
+                return self.send(200, {"marks": len(bench.pairs)})
+            if self.path == "/double-tap" and data.get("at") and not tool:
+                u, v = (round(float(a) * 1000) for a in data["at"])
+                return self.send(200, {"reply": trigger(bench, key, f"Double tap seen by hand tracking at picture point ({u}, {v}). Work out which tool is there from the attached picture; the engineer is done with it.")})
             if self.path == "/touch" and tool in CATALOGUE:
                 bench.tools[tool]["touched"] = time.time()
                 return self.send(200, {"ok": True})

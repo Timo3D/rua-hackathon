@@ -27,6 +27,7 @@
   <h1>Workbench tidy agent</h1>
   <span id="mode" class="pill">…</span><span id="model" class="pill"></span><span id="status" class="pill"></span>
   <label class="pill"><input type="checkbox" id="auto"> put away tools left untouched</label>
+  <label class="pill" title="The planner looks at a camera picture to find each tool. Each request sends one picture of the bench to OpenAI."><input type="checkbox" id="cam"> find tools with the camera</label>
   <button id="stop">STOP</button>
 </header>
 <div id="halt" hidden><b>Stopped.</b> <span id="why"></span> Nothing is sent to the arm until you press <button id="resume">Resume</button></div>
@@ -38,9 +39,13 @@
       <select id="angle"><option value="overhead">Camera looks down at the bench</option><option value="front">Camera faces me</option></select>
     </div>
     <div class="row">Mark a tool: <select id="mark"><option value="">choose, then click it in the picture</option></select><span id="hand"></span></div>
+    <div class="row"><small id="camstate"></small></div>
     <div id="view"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
-    <p><small>Hand tracking runs in this browser. No picture leaves this computer. Hold index and middle fingertips over a marked tool
-      with thumb and little finger out and ring finger folded, tap twice, then take your hand away.</small></p>
+    <p><small>Hand tracking runs in this browser. Hold index and middle fingertips over a tool with thumb and little finger out and ring
+      finger folded, tap twice, then take your hand away. Pictures stay on this computer unless "find tools with the camera" is ticked:
+      then each request to the planner sends one picture of the bench to OpenAI.</small></p>
+    <p><small>To calibrate the camera: with each tool on its recorded spot, choose its name and click the point on it where the gripper
+      holds it. Three tools make three marks. Mark again if the camera or a recorded spot moves.</small></p>
   </section>
   <section>
     <div id="tools"></div>
@@ -61,7 +66,24 @@ async function ask(path, body) {
 }
 const video = el('video'), canvas = el('overlay'), ctx = canvas.getContext('2d');
 const tap = new DoubleTap(), marks = new Map(JSON.parse(localStorage.getItem('marks') || '[]')), touched = {};
-let state = {tools: {}}, tracker, stream, last = -1;
+let state = {tools: {}}, tracker, stream, last = -1, lastTip = null, tapAt = null, sending = false;
+const overhead = () => el('angle').value === 'overhead';
+const seeing = () => state.camera?.on && !state.camera.problem && overhead();
+// A mark made while a tool sat on a recorded spot ties a picture point to a table point.
+async function sendMarks() {
+  if (sending) return; sending = true;
+  await post('/mark', {clear: true});
+  for (const [tool, [u, v, location]] of marks) if (location) await post('/mark', {tool, location, u, v});
+  sending = false;
+}
+const picture = document.createElement('canvas');
+function sendFrame() {
+  if (!stream || !state.camera?.on || !overhead() || !video.videoWidth) return Promise.resolve();
+  picture.width = Math.min(1024, video.videoWidth); picture.height = Math.round(picture.width * video.videoHeight / video.videoWidth);
+  picture.getContext('2d').drawImage(video, 0, 0, picture.width, picture.height);
+  return post('/frame', {image: picture.toDataURL('image/jpeg', .7)});
+}
+setInterval(sendFrame, 1500);
 
 // --- planner state and log ---------------------------------------------------------------
 async function refresh() {
@@ -74,6 +96,12 @@ async function refresh() {
   el('resume').disabled = state.busy;
   if (Date.now() > noticeUntil) el('notice').hidden = true;
   el('auto').checked = state.auto;
+  if (state.camera) {
+    el('cam').checked = state.camera.on;
+    el('camstate').textContent = !state.camera.on ? '' : !overhead() ? 'Camera finding needs the camera looking down at the bench.'
+      : state.camera.problem ? 'Camera finding is not ready: ' + state.camera.problem + '.' : 'Camera finding is ready (' + state.camera.marks + ' marks). Double tap any tool, anywhere in the picture.';
+    if (state.camera.on && state.camera.marks !== [...marks.values()].filter(m => m[2]).length) sendMarks();
+  }
   el('tools').replaceChildren(...Object.entries(state.tools).map(([id, t]) => {
     const row = document.createElement('div'); row.className = 'tool';
     const left = state.auto && t.location === 'bench' ? Math.max(0, state.idle_threshold_seconds - t.seconds_since_touched) : null;
@@ -99,11 +127,11 @@ setInterval(refresh, 700); refresh();
 el('stop').onclick = () => post('/stop', {});
 el('resume').onclick = () => ask('/resume', {});
 el('auto').onchange = () => post('/auto', {on: el('auto').checked});
+el('cam').onchange = () => post('/camera', {on: el('cam').checked}).then(sendMarks).then(sendFrame);
 el('send').onclick = () => { if (el('say').value.trim()) ask('/instruction', {text: el('say').value}); el('say').value = ''; };
 el('say').onkeydown = e => { if (e.key === 'Enter') el('send').click(); };
 
 // --- camera, hand tracking and the double tap ------------------------------------------------
-const overhead = () => el('angle').value === 'overhead';
 function targets() {
   const radius = Math.min(canvas.width, canvas.height) * .125;
   return [...marks].filter(([id]) => state.tools[id] && state.tools[id].location !== 'held')
@@ -117,6 +145,12 @@ function draw(all, hand) {
     ctx.font = 'bold ' + Math.round(t.radius * .3) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
     ctx.fillText(state.tools[t.id].label, t.x, t.y + t.radius + 18);
   }
+  const seen = state.camera?.on && state.camera.seen;
+  if (seen) {
+    const x = seen.u * canvas.width, y = seen.v * canvas.height;
+    ctx.strokeStyle = '#ffd479'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 18, y); ctx.lineTo(x + 18, y); ctx.moveTo(x, y - 18); ctx.lineTo(x, y + 18); ctx.stroke();
+    ctx.fillStyle = '#ffd479'; ctx.fillText('planner saw the ' + seen.tool + ' here', x, y - 26);
+  }
   for (const p of hand?.points ?? []) { ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 2 * Math.PI); ctx.fillStyle = hand.valid ? '#94ffd3' : '#fff'; ctx.fill(); }
 }
 function frame() {
@@ -124,8 +158,11 @@ function frame() {
   if (video.readyState >= 2 && video.currentTime !== last) {
     last = video.currentTime;
     const now = performance.now(), all = targets();
+    // With camera finding ready, a double tap counts anywhere in the picture and the planner works out which tool it was.
+    const anywhere = [{id: 'anywhere', x: canvas.width / 2, y: canvas.height / 2, radius: canvas.width + canvas.height}];
     const result = tracker.detectForVideo(video, now);
-    const hand = measure(result, canvas.width, canvas.height, overhead(), all);
+    const hand = measure(result, canvas.width, canvas.height, overhead(), seeing() ? anywhere : all);
+    if (hand?.valid) lastTip = [(hand.points[0].x + hand.points[1].x) / 2 / canvas.width, (hand.points[0].y + hand.points[1].y) / 2 / canvas.height];
     draw(all, hand);
     // A fingertip over a marked tool counts as touching it, which restarts its put-away timer.
     for (const lm of result.landmarks) for (const i of [4, 8, 12, 16, 20]) {
@@ -134,9 +171,10 @@ function frame() {
     }
     if (state.busy || state.fault) { tap.reset(); el('hand').textContent = state.fault ? 'Stopped: press Resume first.' : 'The arm is working…'; }
     else {
-      const id = tap.update(hand, now, seen => { el('hand').textContent = 'Double tap seen on the ' + state.tools[seen].label + '. Take your hand away.'; });
-      if (id) { el('hand').textContent = 'Sent: ' + state.tools[id].label; ask('/double-tap', {tool: id, source: 'camera'}); }
-      else if (tap.phase !== 'Clear') el('hand').textContent = all.length ? tap.message : 'Mark each tool in the picture first.';
+      const id = tap.update(hand, now, seen => { tapAt = lastTip; el('hand').textContent = 'Double tap seen' + (state.tools[seen] ? ' on the ' + state.tools[seen].label : '') + '. Take your hand away.'; });
+      if (id === 'anywhere') { el('hand').textContent = 'Sent: the planner is looking at the picture.'; sendFrame().then(() => ask('/double-tap', {at: tapAt, source: 'camera'})); }
+      else if (id) { el('hand').textContent = 'Sent: ' + state.tools[id].label; ask('/double-tap', {tool: id, source: 'camera'}); }
+      else if (tap.phase !== 'Clear') el('hand').textContent = all.length || seeing() ? tap.message : 'Mark each tool in the picture first.';
     }
   }
   requestAnimationFrame(frame);
@@ -168,7 +206,8 @@ el('angle').onchange = () => { video.style.transform = overhead() ? 'none' : 'sc
 canvas.onclick = e => {
   const id = el('mark').value; if (!id) return;
   const box = canvas.getBoundingClientRect();
-  marks.set(id, [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height]);
-  localStorage.setItem('marks', JSON.stringify([...marks])); el('mark').value = ''; tap.reset();
+  const location = state.tools[id]?.location;
+  marks.set(id, [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height, overhead() && location !== 'held' ? location : null]);
+  localStorage.setItem('marks', JSON.stringify([...marks])); el('mark').value = ''; tap.reset(); sendMarks();
 };
 </script>
