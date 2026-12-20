@@ -17,15 +17,20 @@
   .tool { display: flex; gap: 8px; align-items: center; padding: 9px; margin: 6px 0; border-radius: 8px; background: #262d34; user-select: none; }
   .tool b { flex: 1; } .tool small { color: #9fb0bf; }
   #log { font: 13px/1.45 ui-monospace, monospace; height: 330px; overflow: auto; white-space: pre-wrap; }
-  .plan { color: #8fd3ff; } .model { color: #b7f0a1; } .error { color: #ff9a8f; } .event { color: #ffd479; } .result { color: #9fb0bf; }
+  .plan { color: #8fd3ff; } .model { color: #b7f0a1; } .error, .refused { color: #ff9a8f; } .event { color: #ffd479; } .result { color: #9fb0bf; }
+  #halt { background: #b3261e; color: #fff; padding: 12px 16px; font-size: 16px; } #halt button { background: #fff; color: #b3261e; font-weight: 700; border: 0; }
+  #notice { background: #5c4a12; padding: 8px 16px; } .go { background: #1f6f43; border-color: #1f6f43; color: #fff; font-weight: 600; }
+  .quiet { background: none; border: 0; color: #9fb0bf; text-decoration: underline; padding: 6px 2px; }
   .row { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; align-items: center; } #say { flex: 1; min-width: 160px; }
 </style>
 <header>
   <h1>Workbench tidy agent</h1>
   <span id="mode" class="pill">…</span><span id="model" class="pill"></span><span id="status" class="pill"></span>
   <label class="pill"><input type="checkbox" id="auto"> put away tools left untouched</label>
-  <button id="stop">STOP</button><button id="resume" hidden>Resume</button>
+  <button id="stop">STOP</button>
 </header>
+<div id="halt" hidden><b>Stopped.</b> <span id="why"></span> Nothing is sent to the arm until you press <button id="resume">Resume</button></div>
+<div id="notice" hidden></div>
 <main>
   <section>
     <div class="row">
@@ -47,6 +52,13 @@
 import {DoubleTap, measure} from '/gesture.mjs';
 const el = id => document.getElementById(id);
 const post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r => r.json()).catch(() => ({}));
+let noticeUntil = 0;
+async function ask(path, body) {
+  const answer = await post(path, body);
+  const text = answer.reply && answer.reply !== 'started' ? 'Not started: ' + answer.reply : answer.error ? 'Not accepted: ' + answer.error : '';
+  el('notice').hidden = !text; el('notice').textContent = text; noticeUntil = Date.now() + 6000;
+  refresh();
+}
 const video = el('video'), canvas = el('overlay'), ctx = canvas.getContext('2d');
 const tap = new DoubleTap(), marks = new Map(JSON.parse(localStorage.getItem('marks') || '[]')), touched = {};
 let state = {tools: {}}, tracker, stream, last = -1;
@@ -58,17 +70,24 @@ async function refresh() {
   el('mode').className = 'pill ' + (state.live ? 'live' : 'dry');
   el('model').textContent = state.model;
   el('status').textContent = state.fault ? 'stopped: ' + state.fault.slice(0, 70) : state.busy ? 'planning and moving…' : 'watching';
-  el('resume').hidden = !state.fault || state.busy;
+  el('halt').hidden = !state.fault; el('why').textContent = state.fault ? state.fault.slice(0, 160) + '.' : '';
+  el('resume').disabled = state.busy;
+  if (Date.now() > noticeUntil) el('notice').hidden = true;
   el('auto').checked = state.auto;
   el('tools').replaceChildren(...Object.entries(state.tools).map(([id, t]) => {
     const row = document.createElement('div'); row.className = 'tool';
     const left = state.auto && t.location === 'bench' ? Math.max(0, state.idle_threshold_seconds - t.seconds_since_touched) : null;
     row.innerHTML = `<b>${t.label}</b><small>${t.location === 'held' ? 'in the gripper' : 'at its ' + t.location + ' spot'}${left === null ? '' : ' · put away in ' + left + ' s'}</small>`;
-    const button = (text, act) => { const b = document.createElement('button'); b.textContent = text; b.onclick = e => { e.stopPropagation(); act(); }; row.append(b); };
-    if (t.location === 'bench') button('touched', () => post('/touch', {tool: id}));
-    if (t.location !== 'held') button(t.location === 'bench' ? 'I put it away' : 'I took it out', () => post('/moved', {tool: id, location: t.location === 'bench' ? 'place' : 'bench'}));
-    row.ondblclick = () => post('/double-tap', {tool: id, source: 'click'});
-    row.title = 'Double-click to send a double tap for this tool';
+    const button = (text, act, kind, hint) => { const b = document.createElement('button'); b.textContent = text; b.className = kind || ''; b.title = hint || ''; b.onclick = e => { e.stopPropagation(); act(); }; row.append(b); };
+    if (t.location === 'bench') {
+      button('Put away', () => ask('/double-tap', {tool: id, source: 'click'}), 'go', 'Ask the planner to return this tool to its place, the same as a double tap');
+      if (state.auto) button('touched', () => post('/touch', {tool: id}), '', 'Restart this tool\'s put-away timer');
+    } else if (t.location === 'place') {
+      button('Bring out', () => ask('/instruction', {text: 'Bring the ' + t.label + ' (' + id + ') back out to its bench spot.'}), 'go', 'Ask the planner to carry this tool back to the bench');
+    }
+    if (t.location !== 'held') button('moved by hand', () => ask('/moved', {tool: id, location: t.location === 'bench' ? 'place' : 'bench'}), 'quiet',
+      'Only tells the program that someone moved this tool by hand to its ' + (t.location === 'bench' ? 'place' : 'bench spot') + '. The arm does not move.');
+    row.ondblclick = () => ask('/double-tap', {tool: id, source: 'click'});
     return row;
   }));
   if (el('mark').options.length === 1) for (const [id, t] of Object.entries(state.tools)) el('mark').add(new Option(t.label, id));
@@ -78,9 +97,9 @@ async function refresh() {
 }
 setInterval(refresh, 700); refresh();
 el('stop').onclick = () => post('/stop', {});
-el('resume').onclick = () => post('/resume', {});
+el('resume').onclick = () => ask('/resume', {});
 el('auto').onchange = () => post('/auto', {on: el('auto').checked});
-el('send').onclick = () => { if (el('say').value.trim()) post('/instruction', {text: el('say').value}); el('say').value = ''; };
+el('send').onclick = () => { if (el('say').value.trim()) ask('/instruction', {text: el('say').value}); el('say').value = ''; };
 el('say').onkeydown = e => { if (e.key === 'Enter') el('send').click(); };
 
 // --- camera, hand tracking and the double tap ------------------------------------------------
@@ -113,10 +132,10 @@ function frame() {
       const x = (overhead() ? lm[i].x : 1 - lm[i].x) * canvas.width, y = lm[i].y * canvas.height;
       for (const t of all) if (Math.hypot(x - t.x, y - t.y) <= t.radius && now - (touched[t.id] || 0) > 1000) { touched[t.id] = now; post('/touch', {tool: t.id}); }
     }
-    if (state.busy || state.fault) tap.reset();
+    if (state.busy || state.fault) { tap.reset(); el('hand').textContent = state.fault ? 'Stopped: press Resume first.' : 'The arm is working…'; }
     else {
       const id = tap.update(hand, now, seen => { el('hand').textContent = 'Double tap seen on the ' + state.tools[seen].label + '. Take your hand away.'; });
-      if (id) { el('hand').textContent = 'Sent: ' + state.tools[id].label; post('/double-tap', {tool: id, source: 'camera'}); }
+      if (id) { el('hand').textContent = 'Sent: ' + state.tools[id].label; ask('/double-tap', {tool: id, source: 'camera'}); }
       else if (tap.phase !== 'Clear') el('hand').textContent = all.length ? tap.message : 'Mark each tool in the picture first.';
     }
   }

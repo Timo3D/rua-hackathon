@@ -11,7 +11,7 @@ An OpenAI model plans the real arm's moves through function calls. Double-tap a 
 ## Triggers
 
 - **Double tap, by camera.** The page runs the hand tracker and double-tap detector from the [simulator dashboard](../../docs/sim.md#double-tap-home-with-a-webcam) (`sim/gesture.mjs`, MediaPipe in the browser). Mark each tool by choosing its name and clicking it in the picture. No picture leaves the computer.
-- **Double tap, by double-click** on a tool's row, for when the camera is not set up. The log records which of the two it was.
+- **Put away button** on a tool's row (or a double-click on the row), for when the camera is not set up. The log records whether a request came from the camera or a click. **Bring out** asks the planner to carry a tool back to the bench. **moved by hand** only corrects what the program believes; the arm does not move.
 - **Untouched tools.** With the box ticked, a tool that sits on the bench with no fingertip over it for `--idle` seconds (default 60) is put away. A fingertip over a marked tool, or the row's "touched" button, restarts its timer.
 - **Typed instruction**, for example "bring the tape back out".
 

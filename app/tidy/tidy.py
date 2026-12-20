@@ -230,10 +230,10 @@ def plan_and_act(bench, key, event):
 def trigger(bench, key, event):
     """Start one agent run in the background unless one is already going."""
     with bench.lock:
-        if bench.busy:
-            return "busy: the arm is already working"
-        if bench.fault:
-            return f"stopped after a fault: {bench.fault}. Check the arm, then press Resume."
+        refusal = "the arm is already working" if bench.busy else f"stopped ({bench.fault}). Press Resume first" if bench.fault else None
+        if refusal:
+            bench.say("refused", f"{event[:80]} Not started: {refusal}.")
+            return refusal
         bench.busy = True
 
     def work():
@@ -302,7 +302,7 @@ def serve(bench, key, port):
                 bench.tools[tool]["touched"] = time.time()
                 return self.send(200, {"ok": True})
             if self.path == "/double-tap" and tool in CATALOGUE:
-                source = "hand tracking" if data.get("source") == "camera" else "a double-click on the page"
+                source = "hand tracking" if data.get("source") == "camera" else "a click on the page"
                 where = bench.tools[tool]["location"]
                 return self.send(200, {"reply": trigger(bench, key, f"Double tap on the {CATALOGUE[tool]['label']} ({tool}), seen by {source}. It is at its {where} spot.")})
             if self.path == "/instruction" and str(data.get("text", "")).strip():
