@@ -1,0 +1,10 @@
+# Guide for coding agents
+
+This repo is the team's single source of truth for a one-day robotics hackathon (Hebbian RUA x OpenAI, 20 Dec 2026). Read [README.md](README.md) first.
+
+- Decisions are in `docs/decisions.md`. Follow them, and don't reverse one without the team adding a new entry.
+- Model calls are OpenAI only ([docs/openai-stack.md](docs/openai-stack.md)).
+- RUA usage: [docs/rua-cheatsheet.md](docs/rua-cheatsheet.md). Pin `hebbian-rua==0.2.7` on Python 3.14.
+- Use poses from `poses/` for anything that touches objects; don't derive millimetre targets from camera images.
+- Never write keys or tokens into files other than `.env`. Never commit `.env`.
+- Never send motion to the real arm on your own initiative; a human driver does that.

@@ -1,0 +1,4 @@
+{"steps": [
+  {"arms": {"arm": {"goal": {"position_mm": [200, 0, 80], "orientation": {"approach": "down", "jaw_yaw_degrees": 90}}, "gripper_opening": 1.0}}},
+  {"arms": {"arm": {"gripper_opening": 0.0}}}
+]}
