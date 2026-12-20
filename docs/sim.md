@@ -66,3 +66,6 @@ OPENAI_API_KEY=... uv run --locked python examples/python/agent_quickstart.py \
 - **Restart both together.** If MuJoCo stops, the server won't accept a reconnect. Restart the server, then MuJoCo.
 - **Locally, connect with `--no-record`.** Without it, `rua connect` fails with "LiveKit recording is not configured".
 - **Start the server after building the camera companion,** with `HEBBIAN_MEDIA` set. Otherwise `rua camera list` returns `[]`.
+- **`No module named 'hebbian_rua'` from `uv run`** happens when the rua checkout sits in an iCloud-synced folder such as `~/Documents`. macOS marks the venv's `.pth` files hidden (`ls -lO` shows `hidden`), and Python 3.14 skips hidden `.pth` files. Run with `PYTHONPATH=$PWD uv run --no-sync python …` from the checkout root, or keep the checkout outside iCloud (for example `~/dev/rua`).
+- **The local sim is v0.2.7; the cloud needs a 0.3.0 client.** Against the sim, use the checkout's own CLI (`target/debug/rua --api-url=http://127.0.0.1:8792`). Once you've run `rua select`, always pass `--api-url` so a sim command can't reach the real arm.
+- **Direction check:** `shoulder_pan` positive turns the arm right (toward world −Y). Verified in the sim on 20 Dec.
