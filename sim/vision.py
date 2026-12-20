@@ -95,14 +95,20 @@ def compare(client, reference, live, task):
             "identity and whether the destination is clear. If contradictory or "
             "uncertain, choose wait. " + task
         )
-    response = client.responses.parse(
-        model=MODEL,
-        service_tier=TIER,
-        store=False,
-        reasoning={"effort": "low"},
-        max_output_tokens=1200,
-        text_format=schema,
-        input=[
+    response = client.responses.parse(**request_options(schema, prompt, views))
+    return parsed(response, schema)
+
+
+def request_options(schema, prompt, views):
+    """Shared structured image request for simulation and hardware."""
+    return {
+        "model": MODEL,
+        "service_tier": TIER,
+        "store": False,
+        "reasoning": {"effort": "low"},
+        "max_output_tokens": 1200,
+        "text_format": schema,
+        "input": [
             {
                 "role": "user",
                 "content": [
@@ -111,7 +117,10 @@ def compare(client, reference, live, task):
                 ],
             }
         ],
-    )
+    }
+
+
+def parsed(response, schema):
     if response.status != "completed" or not isinstance(response.output_parsed, schema):
         raise ValueError("No complete assessment")
     return response.output_parsed

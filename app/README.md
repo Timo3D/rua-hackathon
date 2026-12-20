@@ -11,3 +11,7 @@ Start from `examples/python/agent_quickstart.py` in the RUA repo. Adapt its prom
 ```sh
 uv init --python 3.14 && uv add 'hebbian-rua[openai]>=0.3.0'
 ```
+
+See [Supervised table restoration](hardware.md) for the live camera setup, OpenAI preview and driver controls.
+
+See [camera calibration](calibration.md) for the read-only measurement workflow.

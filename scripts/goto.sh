@@ -69,6 +69,10 @@ rua connect >/dev/null 2>&1 || rua connect --no-record >/dev/null || die "could 
 state="$(rua state)"
 ARM="$(jq -r '.arms[0].arm' <<<"$state")"
 mode="$(jq -r '.arms[0].mode' <<<"$state")"
+if [ -n "${EXPECTED_ARM:-}" ]; then
+  [ "$ARM" = "$EXPECTED_ARM" ] || die "unexpected arm: $ARM"
+  jq -e '.arms | length == 1 and (.[0] | (.fault == null) and ((.interlocks // []) | length == 0))' <<<"$state" >/dev/null || die "check arm fault or interlocks"
+fi
 case "$mode" in
   holding) ;;
   disabled) die "the arm's motors are off. Enable the arm first, then run this again." ;;

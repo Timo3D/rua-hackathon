@@ -1,0 +1,4 @@
+livekit==1.4.0
+opencv-python-headless==5.1.0.95
+openai==3.68.0
+python-dotenv

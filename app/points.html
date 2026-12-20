@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8"><title>RUA · Landmark picker</title>
+<style>
+body{max-width:900px;margin:2rem auto;background:#101827;color:#edf4fb;font:17px system-ui}
+canvas{width:100%;max-height:70vh;object-fit:contain;cursor:crosshair;background:#080c13}
+button{font:inherit;padding:.45em 1em;margin:1em 1em 0 0}
+</style>
+<h1>Mark the nine table points</h1>
+<p>Click the centres in numbered order. Press Undo to correct the last point.</p>
+<p id="status"></p><canvas></canvas><br>
+<button id="undo">Undo</button><button id="save" disabled>Download points</button>
+<script>
+const sessionName = decodeURIComponent(location.pathname.split('/').at(-2))
+const canvas = document.querySelector('canvas'), ctx=canvas.getContext('2d')
+const photo=new Image(), points=[]
+function draw(){
+  ctx.drawImage(photo,0,0)
+  const r=Math.max(4,photo.width/95)
+  points.forEach(([x,y],i)=>{
+    ctx.strokeStyle='#f97316';ctx.lineWidth=r/3;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.stroke()
+    ctx.fillStyle='#f97316';ctx.font='bold '+r*2.5+'px system-ui';ctx.fillText(i+1,x+r,y-r)
+  })
+  document.querySelector('#save').disabled=points.length!==9
+  document.querySelector('#status').textContent=sessionName+' · '+(points.length===9?'Ready to download':'Click point '+(points.length+1))
+}
+photo.onload=()=>{canvas.width=photo.width;canvas.height=photo.height;canvas.style.width='min(100%, '+70*photo.width/photo.height+'vh)';draw()}
+photo.src='view.jpg'
+canvas.onclick=e=>{
+  if(!photo.naturalWidth || points.length===9)return
+  const b=canvas.getBoundingClientRect()
+  points.push([(e.clientX-b.left)*canvas.width/b.width,(e.clientY-b.top)*canvas.height/b.height]);draw()
+}
+document.querySelector('#undo').onclick=()=>{points.pop();draw()}
+document.querySelector('#save').onclick=()=>{
+  const link=document.createElement('a')
+  link.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({session:sessionName,points}))
+  link.download=sessionName+'-points.json';link.click()
+}
+</script>
