@@ -1,0 +1,926 @@
+{
+  "light": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      5.413,
+      46.787,
+      -46.924,
+      96.376,
+      -87.257
+    ],
+    "setpoint_degrees": [
+      5.501,
+      46.791,
+      -47.6,
+      96.181,
+      -87.169
+    ],
+    "tool_position_mm": [
+      286.9,
+      -22.9,
+      11.9
+    ],
+    "degrees_from_down": 6.7,
+    "gripper_opening": 0.411,
+    "taught_at": "2026-12-20T14:05:13+0800",
+    "taught_by": "Tim Wong",
+    "taught_joints_degrees": [
+      5.413,
+      48.447,
+      -49.773,
+      98.065,
+      -87.257
+    ],
+    "note": "Taught with the wrist at 98.1 degrees. Replay uses the same tool position with the wrist at 96.4.",
+    "setpoint_source": "measured on first replay"
+  },
+  "tape": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      24.309,
+      0.108,
+      22.737,
+      65.018,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      24.572,
+      -0.249,
+      22.552,
+      64.754,
+      -87.257
+    ],
+    "tool_position_mm": [
+      214.1,
+      -78.5,
+      13.9
+    ],
+    "degrees_from_down": 2.1,
+    "gripper_opening": 0.23,
+    "taught_at": "2026-12-20T14:05:38+0800",
+    "taught_by": "Tim Wong",
+    "setpoint_source": "measured on first replay"
+  },
+  "screwdriver": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -24.294,
+      -8.154,
+      34.075,
+      65.106,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      -24.733,
+      -8.336,
+      33.89,
+      64.842,
+      -87.257
+    ],
+    "tool_position_mm": [
+      187.7,
+      67.9,
+      9.9
+    ],
+    "degrees_from_down": 1,
+    "gripper_opening": 0.228,
+    "taught_at": "2026-12-20T14:05:57+0800",
+    "taught_by": "Tim Wong",
+    "setpoint_source": "measured on first replay"
+  },
+  "light-up": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      5.413,
+      21.172,
+      -34.775,
+      96.341,
+      -87.257
+    ],
+    "setpoint_degrees": [
+      5.589,
+      20.697,
+      -36.134,
+      96.814,
+      -87.169
+    ],
+    "taught_at": "2026-12-20T14:10:59+0800",
+    "taught_by": "computed",
+    "source": "70 mm straight above light, from the arm's kinematic model",
+    "tool_position_mm": [
+      286.9,
+      -22.9,
+      81.9
+    ],
+    "degrees_from_down": 7.3,
+    "gripper_opening": 1.0,
+    "setpoint_source": "measured on first replay"
+  },
+  "screwdriver-up": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -24.294,
+      -13.375,
+      9.153,
+      95.249,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      -24.206,
+      -14.559,
+      8.041,
+      95.685,
+      -87.345
+    ],
+    "taught_at": "2026-12-20T14:10:59+0800",
+    "taught_by": "computed",
+    "source": "70 mm straight above screwdriver, from the arm's kinematic model",
+    "tool_position_mm": [
+      187.7,
+      67.9,
+      79.9
+    ],
+    "degrees_from_down": 1.0,
+    "gripper_opening": 1.0,
+    "setpoint_source": "measured on first replay"
+  },
+  "tape-up": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      24.309,
+      -3.45,
+      -3.241,
+      94.555,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      24.572,
+      -3.762,
+      -4.531,
+      94.209,
+      -87.257
+    ],
+    "taught_at": "2026-12-20T14:10:59+0800",
+    "taught_by": "computed",
+    "source": "70 mm straight above tape, from the arm's kinematic model",
+    "tool_position_mm": [
+      214.1,
+      -78.5,
+      83.9
+    ],
+    "degrees_from_down": 2.1,
+    "gripper_opening": 1.0,
+    "setpoint_source": "measured on first replay"
+  },
+  "home": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      0.3,
+      -41.4,
+      -22.2,
+      94.2,
+      -87.3
+    ],
+    "setpoint_degrees": [
+      -0.067,
+      -41.781,
+      -23.289,
+      94.378,
+      -87.167
+    ],
+    "taught_at": "2026-12-20T14:10:59+0800",
+    "taught_by": "computed",
+    "source": "The rest pose the arm sat in at 12:15 on 20 December",
+    "tool_position_mm": [
+      216.0,
+      -0.3,
+      258.0
+    ],
+    "degrees_from_down": 59.4,
+    "gripper_opening": 1.0,
+    "setpoint_source": "measured on first replay"
+  },
+  "tape-grip": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      24.309,
+      -0.565,
+      21.752,
+      66.676,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      24.572,
+      -0.922,
+      21.567,
+      66.412,
+      -87.257
+    ],
+    "setpoint_source": "tape target shifted by the model's change for 4 mm of height",
+    "tool_position_mm": [
+      214.1,
+      -78.5,
+      17.9
+    ],
+    "degrees_from_down": 2.1,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:05:38+0800",
+    "taught_by": "computed",
+    "source": "4 mm straight above tape, so the fingertips clear the table when they close"
+  },
+  "corner-light": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -54.294,
+      -1.115,
+      25.484,
+      71.954,
+      -87.257
+    ],
+    "setpoint_degrees": [
+      -54.733,
+      -1.297,
+      25.299,
+      71.69,
+      -87.169
+    ],
+    "setpoint_source": "estimated from the screwdriver's measured sag",
+    "tool_position_mm": [
+      133.8,
+      133.2,
+      11.9
+    ],
+    "degrees_from_down": 6.2,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:25:53+0800",
+    "taught_by": "computed",
+    "source": "the corner (screwdriver position turned 30 degrees anticlockwise) at this item's grip height"
+  },
+  "corner-light-place": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -54.294,
+      -1.666,
+      24.777,
+      73.212,
+      -87.257
+    ],
+    "setpoint_degrees": [
+      -54.733,
+      -1.848,
+      24.592,
+      72.948,
+      -87.169
+    ],
+    "setpoint_source": "estimated from the screwdriver's measured sag",
+    "tool_position_mm": [
+      133.8,
+      133.2,
+      14.9
+    ],
+    "degrees_from_down": 6.2,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:25:53+0800",
+    "taught_by": "computed",
+    "source": "the corner, 3 mm above this item's grip height, to let go without pressing it into the table"
+  },
+  "corner-light-up": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -54.294,
+      -12.926,
+      7.86,
+      96.322,
+      -87.257
+    ],
+    "setpoint_degrees": [
+      -54.206,
+      -14.11,
+      6.748,
+      96.758,
+      -87.257
+    ],
+    "setpoint_source": "estimated from the measured sag above the screwdriver",
+    "tool_position_mm": [
+      133.8,
+      133.2,
+      81.9
+    ],
+    "degrees_from_down": 1.2,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:25:53+0800",
+    "taught_by": "computed",
+    "source": "70 mm above the corner"
+  },
+  "corner-screwdriver": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -54.294,
+      -8.154,
+      34.075,
+      65.106,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      -54.733,
+      -8.336,
+      33.89,
+      64.842,
+      -87.257
+    ],
+    "setpoint_source": "screwdriver target with the base turned",
+    "tool_position_mm": [
+      133.8,
+      133.2,
+      9.9
+    ],
+    "degrees_from_down": 1.0,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:25:53+0800",
+    "taught_by": "computed",
+    "source": "screwdriver position with the base turned 30 degrees anticlockwise"
+  },
+  "corner-screwdriver-place": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -54.294,
+      -8.447,
+      33.702,
+      65.783,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      -54.733,
+      -8.629,
+      33.517,
+      65.519,
+      -87.257
+    ],
+    "setpoint_source": "estimated from the screwdriver's measured sag",
+    "tool_position_mm": [
+      133.8,
+      133.2,
+      11.4
+    ],
+    "degrees_from_down": 1.0,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:25:53+0800",
+    "taught_by": "computed",
+    "source": "the corner, 1.5 mm above this item's grip height, to let go without pressing it into the table"
+  },
+  "corner-screwdriver-up": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -54.294,
+      -13.375,
+      9.153,
+      95.249,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      -54.206,
+      -14.559,
+      8.041,
+      95.685,
+      -87.345
+    ],
+    "setpoint_source": "estimated from the measured sag above the screwdriver",
+    "tool_position_mm": [
+      133.8,
+      133.2,
+      79.9
+    ],
+    "degrees_from_down": 1.0,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:25:53+0800",
+    "taught_by": "computed",
+    "source": "70 mm above the corner"
+  },
+  "corner-tape": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -54.294,
+      -14.752,
+      36.007,
+      66.584,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      -54.733,
+      -14.934,
+      35.822,
+      66.32,
+      -87.257
+    ],
+    "setpoint_source": "estimated from the screwdriver's measured sag",
+    "tool_position_mm": [
+      133.8,
+      133.2,
+      20.9
+    ],
+    "degrees_from_down": 2.1,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:25:53+0800",
+    "taught_by": "computed",
+    "source": "the corner (screwdriver position turned 30 degrees anticlockwise) at this item's grip height plus 3 mm"
+  },
+  "corner-tape-place": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -54.294,
+      -14.752,
+      36.007,
+      66.584,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      -54.733,
+      -14.934,
+      35.822,
+      66.32,
+      -87.257
+    ],
+    "setpoint_source": "estimated from the screwdriver's measured sag",
+    "tool_position_mm": [
+      133.8,
+      133.2,
+      20.9
+    ],
+    "degrees_from_down": 2.1,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:25:53+0800",
+    "taught_by": "computed",
+    "source": "the corner, 3 mm above this item's grip height, to let go without pressing it into the table"
+  },
+  "corner-tape-up": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -54.294,
+      -17.418,
+      9.755,
+      95.502,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      -54.206,
+      -18.602,
+      8.643,
+      95.938,
+      -87.345
+    ],
+    "setpoint_source": "estimated from the measured sag above the screwdriver",
+    "tool_position_mm": [
+      133.8,
+      133.2,
+      87.9
+    ],
+    "degrees_from_down": 2.1,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:25:53+0800",
+    "taught_by": "computed",
+    "source": "70 mm above the corner"
+  },
+  "light-drop": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -93.024,
+      -4.111,
+      38.469,
+      63.348,
+      -97.101
+    ],
+    "setpoint_degrees": [
+      -93.024,
+      -4.293,
+      38.284,
+      63.084,
+      -97.101
+    ],
+    "tool_position_mm": [
+      30.8,
+      142.8,
+      -7.3
+    ],
+    "degrees_from_down": 7.7,
+    "gripper_opening": 0.382,
+    "taught_at": "2026-12-20T14:55:43+0800",
+    "taught_by": "Tim Wong",
+    "setpoint_source": "estimated from the sag measured at the nearest replayed position"
+  },
+  "screwdriver-drop": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -61.735,
+      -14.57,
+      45.589,
+      59.393,
+      -62.56
+    ],
+    "setpoint_degrees": [
+      -61.735,
+      -14.752,
+      45.404,
+      59.129,
+      -62.56
+    ],
+    "tool_position_mm": [
+      107.5,
+      129.6,
+      -0.2
+    ],
+    "degrees_from_down": 0.4,
+    "gripper_opening": 0.197,
+    "taught_at": "2026-12-20T14:56:10+0800",
+    "taught_by": "Tim Wong",
+    "setpoint_source": "estimated from the sag measured at the nearest replayed position"
+  },
+  "tape-drop": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -44.421,
+      8.106,
+      16.057,
+      67.304,
+      -43.224
+    ],
+    "setpoint_degrees": [
+      -44.421,
+      7.924,
+      15.872,
+      67.04,
+      -43.224
+    ],
+    "tool_position_mm": [
+      177.4,
+      137.2,
+      5.9
+    ],
+    "degrees_from_down": 1.5,
+    "gripper_opening": 0.197,
+    "taught_at": "2026-12-20T14:56:21+0800",
+    "taught_by": "Tim Wong",
+    "setpoint_source": "estimated from the sag measured at the nearest replayed position"
+  },
+  "light-place": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      5.413,
+      38.981,
+      -40.162,
+      94.42,
+      -87.257
+    ],
+    "setpoint_degrees": [
+      5.501,
+      38.985,
+      -40.838,
+      94.225,
+      -87.169
+    ],
+    "setpoint_source": "its recorded position's target, shifted by the model's change",
+    "tool_position_mm": [
+      286.9,
+      -22.9,
+      26.9
+    ],
+    "degrees_from_down": 3.2,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T15:01:42+0800",
+    "taught_by": "computed",
+    "source": "5 mm above light-grip, to let go of the item without pressing it into the table",
+    "derived_from": "light-grip",
+    "derived_stamp": "2026-12-20T15:01:42+0800"
+  },
+  "light-drop-place": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -93.024,
+      -7.928,
+      35.536,
+      70.098,
+      -97.101
+    ],
+    "setpoint_degrees": [
+      -93.024,
+      -8.11,
+      35.351,
+      69.834,
+      -97.101
+    ],
+    "setpoint_source": "its recorded position's target, shifted by the model's change",
+    "tool_position_mm": [
+      30.8,
+      142.8,
+      7.7
+    ],
+    "degrees_from_down": 7.4,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T15:01:42+0800",
+    "taught_by": "computed",
+    "source": "5 mm above light-drop-grip, to let go of the item without pressing it into the table",
+    "derived_from": "light-drop-grip",
+    "derived_stamp": "2026-12-20T15:01:42+0800"
+  },
+  "light-drop-up": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -93.024,
+      -14.362,
+      18.076,
+      93.992,
+      -97.101
+    ],
+    "setpoint_degrees": [
+      -93.463,
+      -15.566,
+      17.888,
+      93.698,
+      -97.453
+    ],
+    "setpoint_source": "measured on first replay",
+    "tool_position_mm": [
+      30.8,
+      142.8,
+      62.7
+    ],
+    "degrees_from_down": 7.4,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:58:35+0800",
+    "taught_by": "computed",
+    "source": "70 mm above light-drop",
+    "derived_from": "light-drop",
+    "derived_stamp": "2026-12-20T14:55:43+0800"
+  },
+  "screwdriver-place": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -24.294,
+      -9.148,
+      32.856,
+      67.319,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      -24.733,
+      -9.33,
+      32.671,
+      67.055,
+      -87.257
+    ],
+    "setpoint_source": "its recorded position's target, shifted by the model's change",
+    "tool_position_mm": [
+      187.7,
+      67.9,
+      14.9
+    ],
+    "degrees_from_down": 1.0,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:58:35+0800",
+    "taught_by": "computed",
+    "source": "5 mm above screwdriver, to let go of the item without pressing it into the table",
+    "derived_from": "screwdriver",
+    "derived_stamp": "2026-12-20T14:05:57+0800"
+  },
+  "screwdriver-drop-place": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -61.735,
+      -15.876,
+      44.473,
+      61.815,
+      -62.56
+    ],
+    "setpoint_degrees": [
+      -61.735,
+      -16.058,
+      44.288,
+      61.551,
+      -62.56
+    ],
+    "setpoint_source": "its recorded position's target, shifted by the model's change",
+    "tool_position_mm": [
+      107.5,
+      129.6,
+      4.8
+    ],
+    "degrees_from_down": 0.4,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:58:35+0800",
+    "taught_by": "computed",
+    "source": "5 mm above screwdriver-drop, to let go of the item without pressing it into the table",
+    "derived_from": "screwdriver-drop",
+    "derived_stamp": "2026-12-20T14:56:10+0800"
+  },
+  "screwdriver-drop-up": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -61.735,
+      -22.786,
+      22.317,
+      90.881,
+      -62.56
+    ],
+    "setpoint_degrees": [
+      -62.262,
+      -23.713,
+      21.976,
+      90.464,
+      -62.121
+    ],
+    "setpoint_source": "measured on first replay",
+    "tool_position_mm": [
+      107.5,
+      129.6,
+      69.8
+    ],
+    "degrees_from_down": 0.4,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:58:35+0800",
+    "taught_by": "computed",
+    "source": "70 mm above screwdriver-drop",
+    "derived_from": "screwdriver-drop",
+    "derived_stamp": "2026-12-20T14:56:10+0800"
+  },
+  "tape-place": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      24.309,
+      -1.329,
+      20.44,
+      68.751,
+      -87.345
+    ],
+    "setpoint_degrees": [
+      24.572,
+      -1.686,
+      20.255,
+      68.487,
+      -87.257
+    ],
+    "setpoint_source": "its recorded position's target, shifted by the model's change",
+    "tool_position_mm": [
+      214.1,
+      -78.5,
+      22.9
+    ],
+    "degrees_from_down": 2.1,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T14:58:35+0800",
+    "taught_by": "computed",
+    "source": "5 mm above tape-grip, to let go of the item without pressing it into the table",
+    "derived_from": "tape-grip",
+    "derived_stamp": "2026-12-20T14:05:38+0800"
+  },
+  "tape-drop-grip": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -44.421,
+      7.393,
+      15.193,
+      68.881,
+      -43.224
+    ],
+    "setpoint_degrees": [
+      -44.421,
+      7.211,
+      15.008,
+      68.617,
+      -43.224
+    ],
+    "setpoint_source": "its recorded position's target, shifted by the model's change",
+    "tool_position_mm": [
+      177.4,
+      137.2,
+      9.9
+    ],
+    "degrees_from_down": 1.5,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T15:02:47+0800",
+    "taught_by": "computed",
+    "source": "4 mm above tape-drop, the same amount as tape-grip is above tape",
+    "derived_from": "tape-drop",
+    "derived_stamp": "2026-12-20T14:56:21+0800",
+    "raised_mm": 4.0
+  },
+  "tape-drop-place": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -44.421,
+      6.573,
+      14.031,
+      70.864,
+      -43.224
+    ],
+    "setpoint_degrees": [
+      -44.421,
+      6.391,
+      13.846,
+      70.6,
+      -43.224
+    ],
+    "setpoint_source": "its recorded position's target, shifted by the model's change",
+    "tool_position_mm": [
+      177.4,
+      137.2,
+      14.9
+    ],
+    "degrees_from_down": 1.5,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T15:02:47+0800",
+    "taught_by": "computed",
+    "source": "5 mm above tape-drop-grip, to let go of the item without pressing it into the table",
+    "derived_from": "tape-drop-grip",
+    "derived_stamp": "2026-12-20T15:02:47+0800"
+  },
+  "tape-drop-up": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -44.421,
+      3.489,
+      -8.244,
+      96.222,
+      -43.224
+    ],
+    "setpoint_degrees": [
+      -44.86,
+      3.349,
+      -9.527,
+      96.576,
+      -42.345
+    ],
+    "setpoint_source": "measured on first replay",
+    "tool_position_mm": [
+      177.4,
+      137.2,
+      75.9
+    ],
+    "degrees_from_down": 1.5,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T15:02:47+0800",
+    "taught_by": "computed",
+    "source": "70 mm above tape-drop",
+    "derived_from": "tape-drop",
+    "derived_stamp": "2026-12-20T14:56:21+0800"
+  },
+  "light-grip": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      5.413,
+      41.39,
+      -42.052,
+      94.901,
+      -87.257
+    ],
+    "setpoint_degrees": [
+      5.501,
+      41.394,
+      -42.728,
+      94.706,
+      -87.169
+    ],
+    "setpoint_source": "its recorded position's target, shifted by the model's change",
+    "tool_position_mm": [
+      286.9,
+      -22.9,
+      21.9
+    ],
+    "degrees_from_down": 4.2,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T15:01:42+0800",
+    "taught_by": "computed",
+    "source": "10 mm above light: where the jaws close on it",
+    "derived_from": "light",
+    "derived_stamp": "2026-12-20T14:05:13+0800"
+  },
+  "light-drop-grip": {
+    "arm": "host2-robot2-arm1",
+    "joints_degrees": [
+      -93.024,
+      -6.755,
+      36.605,
+      67.856,
+      -97.101
+    ],
+    "setpoint_degrees": [
+      -93.024,
+      -6.937,
+      36.42,
+      67.592,
+      -97.101
+    ],
+    "setpoint_source": "its recorded position's target, shifted by the model's change",
+    "tool_position_mm": [
+      30.8,
+      142.8,
+      2.7
+    ],
+    "degrees_from_down": 7.4,
+    "gripper_opening": 1.0,
+    "taught_at": "2026-12-20T15:01:42+0800",
+    "taught_by": "computed",
+    "source": "10 mm above light-drop, the same amount as light-grip is above light",
+    "derived_from": "light-drop",
+    "derived_stamp": "2026-12-20T14:55:43+0800",
+    "raised_mm": 10.0
+  }
+}
